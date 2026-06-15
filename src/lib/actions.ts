@@ -2,12 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import {
+  applyBurstSimulation,
+  applyPurchaseAttempt,
   createDrop as createDropInStore,
   getDrop,
-  remainingInventory,
   updateDrop,
 } from "./store";
-import type { Drop, PurchaseResult } from "./types";
+import type { Drop, PurchaseResult, SimulationResult } from "./types";
 
 function revalidateDropPaths(id: string) {
   revalidatePath(`/drop/${id}`);
@@ -39,26 +40,9 @@ export async function attemptPurchase(dropId: string): Promise<PurchaseResult> {
     return { success: false, message: "Drop is not live", drop };
   }
 
+  const priorPurchases = drop.metrics.successfulPurchases;
   const updated = updateDrop(dropId, (current) => {
-    const metrics = { ...current.metrics };
-    const remaining = remainingInventory(metrics);
-
-    if (remaining <= 0) {
-      metrics.failedAttempts += 1;
-      return { ...current, metrics };
-    }
-
-    metrics.successfulPurchases += 1;
-    metrics.reservationBucketUsed = Math.min(
-      metrics.reservationBucketSize,
-      metrics.reservationBucketUsed + 1,
-    );
-
-    if (metrics.successfulPurchases > metrics.configuredInventory) {
-      metrics.oversoldUnits =
-        metrics.successfulPurchases - metrics.configuredInventory;
-    }
-
+    const { metrics } = applyPurchaseAttempt(current.metrics);
     return { ...current, metrics };
   });
 
@@ -68,27 +52,43 @@ export async function attemptPurchase(dropId: string): Promise<PurchaseResult> {
     return { success: false, message: "Drop not found", drop: drop as never };
   }
 
-  const succeeded =
-    updated.metrics.successfulPurchases > drop.metrics.successfulPurchases;
+  const succeeded = updated.metrics.successfulPurchases > priorPurchases;
 
   return {
     success: succeeded,
     message: succeeded
       ? "Purchase confirmed — inventory reserved globally"
-      : "Sold out — reservation rejected",
+      : "Sold out — reservation rejected at capacity",
     drop: updated,
   };
 }
 
 export async function simulateBuyers(
   dropId: string,
-  count: number = 25,
-): Promise<{ results: PurchaseResult[]; drop: Drop | undefined }> {
-  const results: PurchaseResult[] = [];
-  for (let i = 0; i < count; i++) {
-    results.push(await attemptPurchase(dropId));
-  }
+  count: number,
+): Promise<SimulationResult> {
   const drop = getDrop(dropId);
+  if (!drop) {
+    throw new Error("Drop not found");
+  }
+
+  const priorPurchases = drop.metrics.successfulPurchases;
+
+  const updated = updateDrop(dropId, (current) => ({
+    ...current,
+    metrics: applyBurstSimulation(current.metrics, count),
+  }));
+
   revalidateDropPaths(dropId);
-  return { results, drop };
+
+  const finalDrop = updated ?? drop;
+  const succeeded = finalDrop.metrics.successfulPurchases - priorPurchases;
+  const rejected = count - succeeded;
+
+  return {
+    attempted: count,
+    succeeded,
+    rejected,
+    drop: finalDrop,
+  };
 }

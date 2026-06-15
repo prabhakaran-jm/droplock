@@ -67,7 +67,7 @@ export default async function DropPage({
         <Card className="mt-6">
           <h2 className="font-semibold text-zinc-900">Flash-Sale Simulation</h2>
           <p className="mt-1 text-sm text-zinc-600">
-            Simulate 25 concurrent buyers to stress-test reservation buckets.
+            Simulate a flash-sale burst of concurrent purchase attempts.
           </p>
           <div className="mt-4">
             <SimulateBuyersButton dropId={drop.id} />

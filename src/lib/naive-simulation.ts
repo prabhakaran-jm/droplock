@@ -31,7 +31,7 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function cleanupNaiveRunsForDrop(dropId: string): Promise<void> {
+export async function cleanupNaiveRunsForDrop(dropId: string): Promise<void> {
   const runs = await query<{ id: string }>(
     `SELECT id FROM naive_simulation_runs WHERE drop_id = $1`,
     [dropId],

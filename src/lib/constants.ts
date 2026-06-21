@@ -13,3 +13,6 @@ export const DEMO_DROP = {
 } as const;
 
 export const MAX_OCC_RETRIES = 5;
+
+/** Dispatched after a successful demo reset so client UI clears stale compare results. */
+export const DEMO_RESET_EVENT = "droplock:demo-reset";

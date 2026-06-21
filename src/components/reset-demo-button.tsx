@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { DEMO_RESET_EVENT } from "@/lib/constants";
 import type { DropStats } from "@/lib/reservation-engine";
 
 interface ResetDemoButtonProps {
@@ -35,6 +36,7 @@ export function ResetDemoButton({ dropId, onReset }: ResetDemoButtonProps) {
       }
 
       await onReset?.(data.stats);
+      window.dispatchEvent(new Event(DEMO_RESET_EVENT));
     } catch {
       setError("Unable to reset demo drop. Please try again.");
     } finally {

@@ -319,6 +319,34 @@ for serverless-safe connection lifecycle.
 
 Implementation: [`src/lib/aws-credentials.ts`](src/lib/aws-credentials.ts) · [`src/lib/db.ts`](src/lib/db.ts)
 
+### Burst resilience under OIDC
+
+Under OIDC, every DSQL connection needs short-lived credentials. A 500-buyer burst that opens many
+connections at once would otherwise trigger a **token storm**: hundreds of concurrent
+`sts:AssumeRoleWithWebIdentity` + DNS lookups saturate the libuv resolver threadpool and surface as
+`Failed to generate DSQL token: getaddrinfo EBUSY sts.<region>.amazonaws.com`.
+
+DropLock defends in layers (all active automatically when `AWS_ROLE_ARN` is set):
+
+- **Single-flight credential cache** — concurrent connects collapse to **one** STS call, cached ~5
+  min ([`aws-credentials.ts`](src/lib/aws-credentials.ts)).
+- **Bounded burst concurrency** — bursts run in batches (default **15** under OIDC) instead of
+  firing all buyers at once ([`burst-batch.ts`](src/lib/burst-batch.ts)).
+- **Pool pre-warm** — `warmDbPool()` resolves credentials and warms connections before the burst
+  ([`db.ts`](src/lib/db.ts)).
+- **Transient-error retry** — STS/DNS errors (`EBUSY`, `getaddrinfo`, `ETIMEDOUT`, …) retry with
+  exponential backoff.
+
+Validated in production: 500-buyer compare on the live deployment completes with **0 oversold** and
+no token errors (DropLock burst ≈ 4 s).
+
+Tuning knobs (env, optional):
+
+| Variable | Effect |
+|----------|--------|
+| `AURORA_DSQL_BURST_CONCURRENCY` | Override the per-batch concurrency (lower → gentler on STS/DNS; default 15 under OIDC, 500 locally). |
+| `UV_THREADPOOL_SIZE` | Widen the libuv DNS threadpool (e.g. `64`). Set if `getaddrinfo EBUSY` persists. |
+
 ---
 
 ## Environment variables
@@ -354,6 +382,8 @@ Set in `.env.local` (local) and in Vercel → Settings → Environment Variables
 | `AURORA_DSQL_DATABASE` | `postgres` | Database name (`PGDATABASE` also supported). |
 | `AURORA_DSQL_PORT` | `5432` | DB port (`PGPORT` also supported). |
 | `AURORA_DSQL_POOL_MAX` | `30` | Max pool connections. |
+| `AURORA_DSQL_BURST_CONCURRENCY` | 15 (OIDC) / 500 | Per-batch concurrency for burst simulations. |
+| `UV_THREADPOOL_SIZE` | `4` | libuv threadpool size. Raise (e.g. `64`) to avoid `getaddrinfo EBUSY` under burst. |
 
 \* Local only. Production should use **OIDC + `AWS_ROLE_ARN`**, not stored access keys.
 

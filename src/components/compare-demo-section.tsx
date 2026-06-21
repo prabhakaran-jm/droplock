@@ -1,11 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import type { CompareBurstResult } from "@/lib/compare-burst";
+import { DEMO_RESET_EVENT } from "@/lib/constants";
 
 interface CompareDemoSectionProps {
   dropId: string;
@@ -22,6 +23,18 @@ export function CompareDemoSection({
   const [isRunning, setIsRunning] = useState(false);
   const [result, setResult] = useState<CompareBurstResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    function clearCompareResults() {
+      setResult(null);
+      setError(null);
+      setIsRunning(false);
+    }
+
+    window.addEventListener(DEMO_RESET_EVENT, clearCompareResults);
+    return () =>
+      window.removeEventListener(DEMO_RESET_EVENT, clearCompareResults);
+  }, []);
 
   async function handleCompare() {
     setIsRunning(true);

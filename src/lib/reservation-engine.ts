@@ -1,6 +1,7 @@
 import type { PoolClient } from "pg";
 import { MAX_OCC_RETRIES } from "./constants";
 import { resolveBurstConcurrency, runSettledInBatches } from "./burst-batch";
+import { cleanupNaiveRunsForDrop } from "./naive-simulation";
 import { query, withTransaction } from "./db";
 import { deriveBucketStatus } from "./buckets";
 import { bucketRepository, dropRepository } from "./repositories";
@@ -504,6 +505,8 @@ export async function resetDemoDrop(dropId: string): Promise<DropStats> {
       [dropId],
     );
   });
+
+  await cleanupNaiveRunsForDrop(dropId);
 
   const stats = await getDropStats(dropId);
   if (!stats) {

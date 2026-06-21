@@ -2,11 +2,52 @@
 
 **A global scarcity engine that never oversells — built on Aurora DSQL and Vercel.**
 
-DropLock runs high-demand, limited-inventory "drops" (game item launches, ticket presales, sneaker
-releases, creator merch, fan events) where thousands of concurrent buyers compete for a fixed global
+[![Live demo](https://img.shields.io/badge/Live_demo-droplock--one.vercel.app-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://droplock-one.vercel.app)
+[![Demo video](https://img.shields.io/badge/Demo_video-YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/xohvRogu42Y)
+[![H0 Hackathon](https://img.shields.io/badge/H0-Hackathon-6B46C1?style=for-the-badge)](https://h01.devpost.com/)
+[![Track 3](https://img.shields.io/badge/Track-Million--scale_global_app-10B981?style=for-the-badge)](https://h01.devpost.com/)
+
+[![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=next.js&logoColor=white)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![Amazon Aurora DSQL](https://img.shields.io/badge/Amazon-Aurora_DSQL-232F3E?style=flat-square&logo=amazon-aws&logoColor=white)](https://aws.amazon.com/rds/aurora/dsql/)
+[![Vercel](https://img.shields.io/badge/Deployed_on-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)](https://vercel.com/)
+[![Node.js](https://img.shields.io/badge/Node.js-20+-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+
+DropLock runs high-demand, limited-inventory **drops** — game item launches, ticket presales, sneaker
+releases, creator merch, fan events — where thousands of concurrent buyers compete for a fixed global
 cap. The hard requirement: **successful purchases must never exceed configured inventory**, no matter
 how much concurrency hits the system. DropLock enforces that invariant inside Amazon Aurora DSQL and
 proves it live with a side-by-side comparison against a naive inventory counter.
+
+| | |
+|---|---|
+| **Live app** | [droplock-one.vercel.app](https://droplock-one.vercel.app) |
+| **Demo video** | [youtu.be/xohvRogu42Y](https://youtu.be/xohvRogu42Y) |
+| **Submission** | [SUBMISSION.md](SUBMISSION.md) · [DevPost](https://h01.devpost.com/) |
+| **Proof** | Dashboard → **Run 500-buyer comparison** → Naive **FAILED** vs DropLock **PASSED** (0 oversold) |
+
+<p align="center">
+  <a href="https://droplock-one.vercel.app">
+    <img src="docs/droplock-devpost-thumbnail.png" alt="Naive FAILED (21+ oversold) vs DropLock PASSED (0 oversold) on Aurora DSQL" width="720">
+  </a>
+</p>
+
+## Contents
+
+- [The problem](#the-problem)
+- [Track 3 — Million-scale global app](#track-3--million-scale-global-app)
+- [Why Aurora DSQL](#why-aurora-dsql)
+- [Why Vercel](#why-vercel)
+- [Architecture overview](#architecture-overview)
+- [Data model](#data-model)
+- [Reservation algorithm](#reservation-algorithm)
+- [Naive vs DropLock proof](#naive-vs-droplock-proof)
+- [Local setup](#local-setup)
+- [Environment variables](#environment-variables)
+- [Demo flow](#demo-flow)
+- [Submission checklist](#submission-checklist)
 
 ---
 
@@ -71,6 +112,10 @@ enforces the per-buyer purchase limit with zero extra locking code.
 
 ## Architecture overview
 
+<p align="center">
+  <img src="docs/architecture.png" alt="DropLock architecture: Vercel Next.js to Aurora DSQL" width="640">
+</p>
+
 ```
 Browser ──► Vercel (Next.js)
               ├─ Server Components (drop page, dashboard)
@@ -82,7 +127,8 @@ Browser ──► Vercel (Next.js)
               naive_orders · naive_simulation_runs · naive_simulation_attempts
 ```
 
-Full diagram and request flows: [docs/architecture.md](docs/architecture.md).
+Full diagram and request flows: [docs/architecture.md](docs/architecture.md) ·
+[docs/dsql-proof-screenshot.png](docs/dsql-proof-screenshot.png)
 
 ---
 
@@ -210,11 +256,11 @@ vs DropLock **PASSED** (oversold 0) → highlight that the cap held under burst.
 
 See [SUBMISSION.md](SUBMISSION.md) for the full H0 submission packet.
 
-- [ ] Vercel live URL
-- [ ] Vercel Team ID
-- [ ] Public GitHub repo
-- [ ] < 3-minute demo video
-- [ ] Architecture diagram ([docs/architecture.md](docs/architecture.md))
-- [ ] AWS Aurora DSQL proof screenshot
-- [ ] AWS Database used: **Aurora DSQL**
-- [ ] Track: **Million-scale global app**
+- [x] Vercel live URL — [droplock-one.vercel.app](https://droplock-one.vercel.app)
+- [x] Vercel Team ID
+- [x] Public GitHub repo
+- [x] Demo video — [youtu.be/xohvRogu42Y](https://youtu.be/xohvRogu42Y)
+- [x] Architecture diagram — [docs/architecture.png](docs/architecture.png)
+- [x] AWS Aurora DSQL proof screenshot — [docs/dsql-proof-screenshot.png](docs/dsql-proof-screenshot.png)
+- [x] AWS Database used: **Aurora DSQL**
+- [x] Track: **Million-scale global app**

@@ -1,27 +1,25 @@
 # H0 Hackathon — DropLock Submission
 
-Fill every `<TODO>` before submitting on DevPost (https://h01.devpost.com/).
-
 ## Project
 
-- **DevPost project name:** `<TODO: DropLock>`
-- **Elevator pitch (≤ 200 chars):** `<TODO: A global scarcity engine that never oversells — Aurora DSQL enforces a provable inventory cap under flash-sale concurrency, deployed on Vercel.>`
+- **DevPost project name:** `DropLock: Global No-Oversell Drop Engine`
+- **Elevator pitch (≤ 200 chars):** `DropLock runs limited global drops - tickets, game items, sneakers, merch - without overselling. Aurora DSQL enforces one strongly consistent inventory cap, even under flash-sale concurrency, deployed on Vercel.`
 - **Track:** Million-scale global app (Track 3)
 - **AWS Database used:** Amazon **Aurora DSQL**
 
 ## Links
 
-- **Vercel live URL:** `<TODO: https://<project>.vercel.app>`
-- **Vercel Team ID:** `<TODO: team_xxxxxxxxxxxx>` (vercel.com → team → Settings → General → Team ID)
-- **GitHub repo (public):** `<TODO: https://github.com/<owner>/droplock>`
-- **Demo video (YouTube, < 3 min, public):** `<TODO: https://youtu.be/...>`
+- **Vercel live URL:** `https://droplock-one.vercel.app`
+- **Vercel Team ID:** `team_t826XE30fABStPKp6KKDjPor` 
+- **GitHub repo (public):** `https://github.com/prabhakaran-jm/droplock`
+- **Demo video (YouTube, < 3 min, public):** `https://youtu.be/xohvRogu42Y`
 
 ## Required artifacts
 
 - **Architecture diagram:** [docs/architecture.png](docs/architecture.png) (source:
   [docs/architecture.mmd](docs/architecture.mmd); regenerate with
   `npx @mermaid-js/mermaid-cli -i docs/architecture.mmd -o docs/architecture.png -b white`)
-- **AWS Aurora DSQL proof screenshot:** `<TODO: AWS Console → Aurora DSQL cluster, or Vercel env/storage config>`
+- **AWS Aurora DSQL proof screenshot:** [docs/dsql-proof-screenshot.png](docs/dsql-proof-screenshot.png)
 
 ## Reproduce
 

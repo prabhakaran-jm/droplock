@@ -1,7 +1,7 @@
 import { AuroraDSQLPool } from "@aws/aurora-dsql-node-postgres-connector";
 import { attachDatabasePool } from "@vercel/functions";
 import type { PoolClient, QueryResult, QueryResultRow } from "pg";
-import { resolveAwsCredentialsProvider } from "./aws-credentials";
+import { resolveAwsCredentialsProvider, prefetchAwsCredentials } from "./aws-credentials";
 import {
   INDEX_STATEMENTS,
   MIGRATION_STATEMENTS,
@@ -55,6 +55,66 @@ export function getDbConfig(): DbConfig {
   return readDbConfig();
 }
 
+const QUERY_RETRY_MAX = 5;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function isTransientDbError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+
+  const message = error.message.toLowerCase();
+  return (
+    message.includes("ebusy") ||
+    message.includes("getaddrinfo") ||
+    message.includes("enotfound") ||
+    message.includes("etimedout") ||
+    message.includes("failed to generate dsql token")
+  );
+}
+
+async function connectWithRetry(): Promise<PoolClient> {
+  for (let attempt = 0; attempt < QUERY_RETRY_MAX; attempt++) {
+    try {
+      return await getPool().connect();
+    } catch (error) {
+      if (!isTransientDbError(error) || attempt === QUERY_RETRY_MAX - 1) {
+        throw error;
+      }
+      await sleep(50 * 2 ** attempt);
+    }
+  }
+
+  throw new Error("Unable to connect to Aurora DSQL");
+}
+
+/** Pre-warm OIDC credentials and pool connections before flash-sale bursts. */
+export async function warmDbPool(): Promise<void> {
+  await prefetchAwsCredentials();
+
+  for (let attempt = 0; attempt < QUERY_RETRY_MAX; attempt++) {
+    try {
+      await getPool().query("SELECT 1");
+      break;
+    } catch (error) {
+      if (!isTransientDbError(error) || attempt === QUERY_RETRY_MAX - 1) {
+        throw error;
+      }
+      await sleep(50 * 2 ** attempt);
+    }
+  }
+
+  const warmCount = Math.min(Number(process.env.AURORA_DSQL_POOL_MAX ?? 30), 15);
+  for (let i = 0; i < warmCount; i++) {
+    const client = await connectWithRetry();
+    client.release();
+    if (i < warmCount - 1) {
+      await sleep(15);
+    }
+  }
+}
+
 export function getPool(): AuroraDSQLPool {
   if (!globalForDb.auroraPool) {
     const config = readDbConfig();
@@ -85,13 +145,24 @@ export async function query<T extends QueryResultRow = QueryResultRow>(
   text: string,
   params?: unknown[],
 ): Promise<QueryResult<T>> {
-  return getPool().query<T>(text, params);
+  for (let attempt = 0; attempt < QUERY_RETRY_MAX; attempt++) {
+    try {
+      return await getPool().query<T>(text, params);
+    } catch (error) {
+      if (!isTransientDbError(error) || attempt === QUERY_RETRY_MAX - 1) {
+        throw error;
+      }
+      await sleep(50 * 2 ** attempt);
+    }
+  }
+
+  throw new Error("Aurora DSQL query failed after retries");
 }
 
 export async function withTransaction<T>(
   fn: (client: PoolClient) => Promise<T>,
 ): Promise<T> {
-  const client = await getPool().connect();
+  const client = await connectWithRetry();
 
   try {
     await client.query("BEGIN");

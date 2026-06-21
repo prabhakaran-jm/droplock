@@ -1,5 +1,6 @@
 import { runNaiveSimulation } from "./naive-simulation";
 import { DEMO_DROP_ID } from "./constants";
+import { warmDbPool } from "./db";
 import { dropRepository } from "./repositories";
 import {
   DropNotFoundError,
@@ -47,6 +48,8 @@ export async function runCompareBurst(
   }
 
   const configuredInventory = drop.totalInventory;
+
+  await warmDbPool();
 
   const naive = await runNaiveSimulation(dropId, configuredInventory, buyers);
 

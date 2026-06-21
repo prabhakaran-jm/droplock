@@ -58,27 +58,49 @@ export default async function DashboardPage({
   return (
     <>
       <Header />
-      <main className="mx-auto max-w-6xl flex-1 px-6 py-12">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="live">Aurora DSQL</Badge>
-              <Badge variant="neutral">
-                Transactionally consistent under distributed load
-              </Badge>
+      <main className="flex-1">
+        <section className="relative overflow-hidden border-b border-border">
+          <div className="pointer-events-none absolute inset-0 bg-grid opacity-50" />
+          <div className="relative mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-12">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="live">Aurora DSQL</Badge>
+                <Badge variant="neutral">
+                  Transactionally consistent under distributed load
+                </Badge>
+              </div>
+              <p className="mt-4 text-sm font-medium uppercase tracking-wider text-muted-foreground">
+                Global scarcity audit
+              </p>
+              <h1 className="mt-1 text-balance text-3xl font-semibold tracking-tight text-foreground">
+                {drop.name}
+              </h1>
+              <p className="mt-1 font-mono text-xs text-muted-foreground">
+                {drop.id}
+              </p>
             </div>
-            <p className="mt-4 text-sm font-medium uppercase tracking-wider text-zinc-500">
-              Global scarcity audit
-            </p>
-            <h1 className="mt-1 text-3xl font-semibold tracking-tight text-zinc-900">
-              {drop.name}
-            </h1>
-            <p className="mt-1 font-mono text-xs text-zinc-400">{drop.id}</p>
+            <div
+              className={`rounded-xl border px-4 py-3 ${
+                invariantPassed
+                  ? "border-success/30 bg-success-muted"
+                  : "border-destructive/30 bg-destructive-muted"
+              }`}
+            >
+              <p className="text-xs uppercase tracking-wider text-muted-foreground">
+                Global Inventory Invariant
+              </p>
+              <p
+                className={`mt-1 font-mono text-2xl font-semibold ${
+                  invariantPassed ? "text-success" : "text-destructive"
+                }`}
+              >
+                {invariantPassed ? "PASSED" : "FAILED"}
+              </p>
+            </div>
           </div>
-          <Badge variant={invariantPassed ? "success" : "error"}>
-            Global Inventory Invariant: {invariantPassed ? "PASSED" : "FAILED"}
-          </Badge>
-        </div>
+        </section>
+
+        <div className="mx-auto max-w-6xl px-6 py-10">
 
         <section className="mt-8">
           <KeyInsightCard />
@@ -93,7 +115,7 @@ export default async function DashboardPage({
         </section>
 
         <section className="mt-8">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Inventory ledger
           </h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -121,7 +143,7 @@ export default async function DashboardPage({
         </section>
 
         <section className="mt-8">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Contention Under Load
           </h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-3">
@@ -170,10 +192,11 @@ export default async function DashboardPage({
           </Button>
           <Link
             href="/"
-            className="inline-flex items-center px-4 py-2.5 text-sm font-medium text-zinc-600 hover:text-zinc-900"
+            className="inline-flex items-center px-4 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
             ← Back to home
           </Link>
+          </div>
         </div>
       </main>
     </>

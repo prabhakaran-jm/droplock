@@ -73,11 +73,13 @@ export function SimulateBuyersButton({
         ))}
       </div>
       {isRunning && (
-        <p className="text-sm text-zinc-600">Running flash-sale burst...</p>
+        <p className="text-sm text-muted-foreground">
+          Running flash-sale burst...
+        </p>
       )}
       {recap && !isRunning && (
         <>
-          <p className="text-sm text-zinc-600">
+          <p className="text-sm text-muted-foreground">
             Simulated {recap.buyers.toLocaleString()} buyers —{" "}
             {recap.succeeded.toLocaleString()} succeeded,{" "}
             {recap.soldOut.toLocaleString()} rejected at capacity
@@ -105,7 +107,7 @@ export function SimulateBuyersButton({
         </>
       )}
       {error && !isRunning && (
-        <p className="text-sm text-red-600">{error}</p>
+        <p className="text-sm text-destructive">{error}</p>
       )}
     </div>
   );

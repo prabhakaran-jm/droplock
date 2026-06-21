@@ -8,10 +8,10 @@ interface MetricTileProps {
 }
 
 const accentColors = {
-  default: "text-zinc-900",
-  success: "text-emerald-600",
-  warning: "text-amber-600",
-  error: "text-red-600",
+  default: "text-foreground",
+  success: "text-success",
+  warning: "text-warning",
+  error: "text-destructive",
 };
 
 export function MetricTile({
@@ -24,11 +24,11 @@ export function MetricTile({
     <Card>
       <CardTitle>{label}</CardTitle>
       <p
-        className={`mt-2 text-3xl font-semibold tracking-tight ${accentColors[accent]}`}
+        className={`mt-2 font-mono text-3xl font-semibold tracking-tight tabular-nums ${accentColors[accent]}`}
       >
         {value}
       </p>
-      {hint && <p className="mt-1 text-xs text-zinc-500">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
     </Card>
   );
 }

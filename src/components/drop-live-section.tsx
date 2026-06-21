@@ -49,24 +49,32 @@ export function DropLiveSection({
       <div className="mt-8 grid gap-6 sm:grid-cols-3">
         <Card>
           <CardTitle>Price</CardTitle>
-          <CardValue>${price.toFixed(2)}</CardValue>
+          <CardValue className="font-mono tabular-nums">
+            ${price.toFixed(2)}
+          </CardValue>
         </Card>
         <Card>
           <CardTitle>Remaining cap</CardTitle>
-          <CardValue>{stats.remainingInventory}</CardValue>
-          <p className="mt-1 text-xs text-zinc-500">
+          <CardValue className="font-mono tabular-nums !text-primary">
+            {stats.remainingInventory}
+          </CardValue>
+          <p className="mt-1 text-xs text-muted-foreground">
             of {stats.configuredInventory} global units
           </p>
         </Card>
         <Card>
           <CardTitle>Reservations confirmed</CardTitle>
-          <CardValue>{stats.successfulPurchases}</CardValue>
+          <CardValue className="font-mono tabular-nums">
+            {stats.successfulPurchases}
+          </CardValue>
         </Card>
       </div>
 
       <Card className="mt-8">
-        <h2 className="font-semibold text-zinc-900">Reserve from the global cap</h2>
-        <p className="mt-1 text-sm leading-relaxed text-zinc-600">
+        <h2 className="font-semibold text-foreground">
+          Reserve from the global cap
+        </h2>
+        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
           Each click attempts a real Aurora DSQL-backed reservation against the
           worldwide inventory limit. Successful reservations are committed
           transactionally — no in-memory counters, no regional drift.
@@ -83,8 +91,8 @@ export function DropLiveSection({
       </Card>
 
       <Card className="mt-6">
-        <h2 className="font-semibold text-zinc-900">Flash-sale simulation</h2>
-        <p className="mt-1 text-sm text-zinc-600">
+        <h2 className="font-semibold text-foreground">Flash-sale simulation</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
           Simulate concurrent buyers racing for the same global cap — the same
           pressure as a million-scale ticket or item drop.
         </p>

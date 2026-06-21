@@ -7,7 +7,7 @@ const blocks = [
   },
   {
     title: "Solution",
-    body: "DropLock uses Aurora DSQL with sharded reservations and transactional enforcement so million-scale bursts cannot exceed configured inventory.",
+    body: "DropLock uses Aurora DSQL with sharded reservations and distributed transactions so million-scale bursts cannot exceed configured inventory.",
   },
   {
     title: "Guarantee",
@@ -18,14 +18,18 @@ const blocks = [
 export function SystemExplanationPanel() {
   return (
     <section>
-      <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+      <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
         System Explanation
       </h2>
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         {blocks.map((block) => (
           <Card key={block.title}>
-            <h3 className="text-sm font-semibold text-zinc-900">{block.title}</h3>
-            <p className="mt-2 text-sm leading-relaxed text-zinc-600">{block.body}</p>
+            <h3 className="text-sm font-semibold text-foreground">
+              {block.title}
+            </h3>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              {block.body}
+            </p>
           </Card>
         ))}
       </div>

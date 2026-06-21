@@ -117,10 +117,10 @@ export function PurchaseButton({
         <p
           className={`text-sm ${
             isSuccess
-              ? "text-emerald-600"
+              ? "text-success"
               : isError
-                ? "text-red-600"
-                : "text-amber-600"
+                ? "text-destructive"
+                : "text-warning"
           }`}
         >
           {message}

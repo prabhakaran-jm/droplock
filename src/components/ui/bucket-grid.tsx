@@ -9,18 +9,24 @@ const statusLabels: Record<ReservationBucket["status"], string> = {
 };
 
 const statusStyles: Record<ReservationBucket["status"], string> = {
-  available: "border-zinc-200 bg-white text-zinc-600",
-  full: "border-zinc-900 bg-zinc-900 text-white",
-  draining: "border-zinc-400 bg-zinc-100 text-zinc-700",
+  available: "border-border-strong bg-muted text-muted-foreground",
+  full: "border-primary/40 bg-primary-muted text-primary",
+  draining: "border-warning/40 bg-warning-muted text-warning",
+};
+
+const barStyles: Record<ReservationBucket["status"], string> = {
+  available: "bg-muted-foreground/40",
+  full: "bg-primary",
+  draining: "bg-warning",
 };
 
 function BucketCell({ bucket }: { bucket: ReservationBucket }) {
   const pct = bucketUtilization(bucket);
 
   return (
-    <div className="rounded-lg border border-zinc-200 bg-zinc-50/50 p-4">
+    <div className="rounded-lg border border-border bg-elevated p-4 transition-colors hover:border-border-strong">
       <div className="flex items-start justify-between gap-2">
-        <span className="font-mono text-xs font-medium text-zinc-500">
+        <span className="font-mono text-xs font-medium text-muted-foreground">
           Shard {String(bucket.number).padStart(2, "0")}
         </span>
         <span
@@ -30,22 +36,22 @@ function BucketCell({ bucket }: { bucket: ReservationBucket }) {
         </span>
       </div>
 
-      <p className="mt-3 font-mono text-lg font-semibold tracking-tight text-zinc-900">
+      <p className="mt-3 font-mono text-lg font-semibold tracking-tight tabular-nums text-foreground">
         {bucket.reserved}
-        <span className="text-zinc-400"> / </span>
+        <span className="text-muted-foreground"> / </span>
         {bucket.capacity}
       </p>
 
-      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-zinc-200">
+      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-border">
         <div
-          className="h-full rounded-full bg-zinc-900 transition-all duration-500"
+          className={`h-full rounded-full transition-all duration-500 ${barStyles[bucket.status]}`}
           style={{ width: `${pct}%` }}
         />
       </div>
 
-      <div className="mt-2 flex items-center justify-between text-xs text-zinc-500">
+      <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
         <span>Capacity {bucket.capacity}</span>
-        <span className="font-mono">{pct}%</span>
+        <span className="font-mono tabular-nums">{pct}%</span>
       </div>
     </div>
   );
@@ -60,17 +66,17 @@ export function BucketGrid({ buckets }: { buckets: ReservationBucket[] }) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <CardTitle>Inventory Shard Grid</CardTitle>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-600">
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
             Inventory is split across {buckets.length} inventory shards so
             concurrent buyers never fight over a single hot row. Each shard
             holds its own slice of the global cap.
           </p>
         </div>
-        <div className="text-right">
-          <p className="font-mono text-sm text-zinc-900">
+        <div className="rounded-lg border border-border bg-elevated px-4 py-2 text-right">
+          <p className="font-mono text-sm font-semibold tabular-nums text-foreground">
             {totalReserved} / {totalCapacity}
           </p>
-          <p className="text-xs text-zinc-500">global reserved</p>
+          <p className="text-xs text-muted-foreground">global reserved</p>
         </div>
       </div>
 

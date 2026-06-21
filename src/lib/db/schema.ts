@@ -57,6 +57,12 @@ export const SCHEMA_STATEMENTS = [
     outcome VARCHAR(50) NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
   )`,
+  `CREATE TABLE IF NOT EXISTS naive_orders (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    run_id UUID NOT NULL,
+    buyer_index INTEGER NOT NULL CHECK (buyer_index >= 0),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`,
 ] as const;
 
 /** Idempotent migrations for databases initialized before newer columns existed. */
@@ -78,4 +84,5 @@ export const INDEX_STATEMENTS = [
   "CREATE UNIQUE INDEX ASYNC IF NOT EXISTS idx_orders_drop_idempotency ON orders (drop_id, idempotency_key)",
   "CREATE INDEX ASYNC IF NOT EXISTS idx_naive_simulation_attempts_run_id ON naive_simulation_attempts (run_id)",
   "CREATE INDEX ASYNC IF NOT EXISTS idx_naive_simulation_runs_drop_id ON naive_simulation_runs (drop_id)",
+  "CREATE INDEX ASYNC IF NOT EXISTS idx_naive_orders_run_id ON naive_orders (run_id)",
 ] as const;

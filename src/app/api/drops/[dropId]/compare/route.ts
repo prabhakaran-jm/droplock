@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
-import { runCompareBurst } from "@/lib/compare-burst";
+import {
+  CompareNotAllowedError,
+  runCompareBurst,
+} from "@/lib/compare-burst";
 import { DropNotFoundError } from "@/lib/reservation-engine";
 
 const MAX_BUYERS = 5000;
@@ -43,6 +46,10 @@ export async function POST(
   } catch (error) {
     if (error instanceof DropNotFoundError) {
       return NextResponse.json({ error: error.message }, { status: 404 });
+    }
+
+    if (error instanceof CompareNotAllowedError) {
+      return NextResponse.json({ error: error.message }, { status: 403 });
     }
 
     const message =

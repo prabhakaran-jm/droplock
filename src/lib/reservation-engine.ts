@@ -59,7 +59,7 @@ function sleep(ms: number): Promise<void> {
 }
 
 function backoffMs(attempt: number): number {
-  return Math.min(1000, 50 * 2 ** attempt);
+  return Math.min(150, 15 * 2 ** attempt);
 }
 
 export function isOccConflict(error: unknown): boolean {
@@ -227,7 +227,7 @@ async function executeReservation(
     `SELECT id, bucket_number, capacity, reserved_count
      FROM reservation_buckets
      WHERE drop_id = $1 AND reserved_count < capacity
-     ORDER BY bucket_number ASC
+     ORDER BY random()
      LIMIT 1`,
     [dropId],
   );

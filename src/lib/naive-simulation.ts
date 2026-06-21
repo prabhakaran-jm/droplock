@@ -1,17 +1,16 @@
 /**
  * UNSAFE DEMO ONLY — naive inventory reservation simulation.
  *
- * Models the common broken flash-sale pattern: concurrent buyers read a stale
- * sold count (here, an in-process cache standing in for a lagging read replica
- * or cached counter), decide purchase is allowed, then write success without
- * re-checking capacity at write time.
+ * Models the common broken flash-sale pattern against Aurora DSQL:
+ * 1. Read current sold count (no lock, no shard guard).
+ * 2. Decide purchase is allowed from that stale snapshot.
+ * 3. INSERT a confirmed order without conditional capacity enforcement.
  *
  * This code MUST NOT be used by the real purchase path. It writes only to
- * naive_simulation_runs and naive_simulation_attempts — never orders or
- * reservation_buckets.
+ * naive_simulation_* and naive_orders — never orders or reservation_buckets.
  */
 
-import { query } from "./db";
+import { query, withTransaction } from "./db";
 
 export interface NaiveSimulationResult {
   sold: number;
@@ -20,16 +19,96 @@ export interface NaiveSimulationResult {
   runId: string;
 }
 
-async function recordAttempt(
-  runId: string,
-  buyerIndex: number,
-  outcome: "success" | "rejected",
-): Promise<void> {
-  await query(
-    `INSERT INTO naive_simulation_attempts (run_id, buyer_index, outcome)
-     VALUES ($1, $2, $3)`,
-    [runId, buyerIndex, outcome],
+const NAIVE_DB_RETRY_MAX = 4;
+
+function isSerializationConflict(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const code = (error as Error & { code?: string }).code;
+  return code === "40001" || code === "40P01";
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function cleanupNaiveRunsForDrop(dropId: string): Promise<void> {
+  const runs = await query<{ id: string }>(
+    `SELECT id FROM naive_simulation_runs WHERE drop_id = $1`,
+    [dropId],
   );
+
+  for (const run of runs.rows) {
+    await query(`DELETE FROM naive_simulation_attempts WHERE run_id = $1`, [
+      run.id,
+    ]);
+    await query(`DELETE FROM naive_orders WHERE run_id = $1`, [run.id]);
+  }
+
+  await query(`DELETE FROM naive_simulation_runs WHERE drop_id = $1`, [dropId]);
+}
+
+async function naivePurchaseAttempt(
+  runId: string,
+  configuredInventory: number,
+  buyerIndex: number,
+): Promise<"success" | "rejected"> {
+  return withTransaction(async (client) => {
+    const countResult = await client.query<{ count: number }>(
+      `SELECT COUNT(*)::int AS count
+       FROM naive_orders
+       WHERE run_id = $1`,
+      [runId],
+    );
+
+    const soldCount = countResult.rows[0]?.count ?? 0;
+
+    if (soldCount >= configuredInventory) {
+      await client.query(
+        `INSERT INTO naive_simulation_attempts (run_id, buyer_index, outcome)
+         VALUES ($1, $2, 'rejected')`,
+        [runId, buyerIndex],
+      );
+      return "rejected";
+    }
+
+    // UNSAFE: insert based on stale read — no WHERE guard on global capacity.
+    await client.query(
+      `INSERT INTO naive_orders (run_id, buyer_index)
+       VALUES ($1, $2)`,
+      [runId, buyerIndex],
+    );
+
+    await client.query(
+      `INSERT INTO naive_simulation_attempts (run_id, buyer_index, outcome)
+       VALUES ($1, $2, 'success')`,
+      [runId, buyerIndex],
+    );
+
+    return "success";
+  });
+}
+
+async function naivePurchaseAttemptWithDbRetry(
+  runId: string,
+  configuredInventory: number,
+  buyerIndex: number,
+): Promise<"success" | "rejected"> {
+  for (let attempt = 0; attempt < NAIVE_DB_RETRY_MAX; attempt++) {
+    if (attempt > 0) {
+      await sleep(20 * attempt);
+    }
+
+    try {
+      return await naivePurchaseAttempt(runId, configuredInventory, buyerIndex);
+    } catch (error) {
+      if (isSerializationConflict(error) && attempt < NAIVE_DB_RETRY_MAX - 1) {
+        continue;
+      }
+      throw error;
+    }
+  }
+
+  throw new Error("Naive demo attempt failed after DB conflict retries");
 }
 
 export async function runNaiveSimulation(
@@ -38,6 +117,8 @@ export async function runNaiveSimulation(
   buyers: number,
 ): Promise<NaiveSimulationResult> {
   const start = Date.now();
+
+  await cleanupNaiveRunsForDrop(dropId);
 
   const runResult = await query<{ id: string }>(
     `INSERT INTO naive_simulation_runs (
@@ -50,34 +131,20 @@ export async function runNaiveSimulation(
 
   const runId = runResult.rows[0].id;
 
-  // UNSAFE: shared counter simulating a stale cached sold count under burst load.
-  let cachedSoldCount = 0;
-
-  const staleSnapshots = new Array<number>(buyers);
-
-  await Promise.all(
-    Array.from({ length: buyers }, async (_, buyerIndex) => {
-      await Promise.resolve();
-      staleSnapshots[buyerIndex] = cachedSoldCount;
-    }),
+  await Promise.allSettled(
+    Array.from({ length: buyers }, (_, buyerIndex) =>
+      naivePurchaseAttemptWithDbRetry(runId, configuredInventory, buyerIndex),
+    ),
   );
 
-  await Promise.all(
-    Array.from({ length: buyers }, async (_, buyerIndex) => {
-      const staleSold = staleSnapshots[buyerIndex] ?? 0;
-
-      if (staleSold >= configuredInventory) {
-        await recordAttempt(runId, buyerIndex, "rejected");
-        return;
-      }
-
-      // No capacity guard at write time — classic oversell bug.
-      cachedSoldCount += 1;
-      await recordAttempt(runId, buyerIndex, "success");
-    }),
+  const soldResult = await query<{ count: number }>(
+    `SELECT COUNT(*)::int AS count
+     FROM naive_orders
+     WHERE run_id = $1`,
+    [runId],
   );
 
-  const sold = cachedSoldCount;
+  const sold = soldResult.rows[0]?.count ?? 0;
   const oversoldUnits = Math.max(0, sold - configuredInventory);
   const durationMs = Date.now() - start;
 

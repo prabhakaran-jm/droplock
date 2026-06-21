@@ -51,7 +51,7 @@ export function getPool(): AuroraDSQLPool {
       ...(config.database ? { database: config.database } : {}),
       ...(config.region ? { region: config.region } : {}),
       ...(config.port ? { port: config.port } : {}),
-      max: Number(process.env.AURORA_DSQL_POOL_MAX ?? 5),
+      max: Number(process.env.AURORA_DSQL_POOL_MAX ?? 30),
       idleTimeoutMillis: 60_000,
     });
   }

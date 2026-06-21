@@ -1,10 +1,20 @@
 import { runNaiveSimulation } from "./naive-simulation";
+import { DEMO_DROP_ID } from "./constants";
 import { dropRepository } from "./repositories";
 import {
   DropNotFoundError,
   resetDemoDrop,
   simulateBurst,
 } from "./reservation-engine";
+
+export class CompareNotAllowedError extends Error {
+  constructor(dropId: string) {
+    super(
+      `Comparison demo is only available on the seeded demo drop (${DEMO_DROP_ID}). Drop ${dropId} was not modified.`,
+    );
+    this.name = "CompareNotAllowedError";
+  }
+}
 
 export interface CompareBurstResult {
   buyers: number;
@@ -30,6 +40,10 @@ export async function runCompareBurst(
   const drop = await dropRepository.findById(dropId);
   if (!drop) {
     throw new DropNotFoundError(dropId);
+  }
+
+  if (dropId !== DEMO_DROP_ID) {
+    throw new CompareNotAllowedError(dropId);
   }
 
   const configuredInventory = drop.totalInventory;

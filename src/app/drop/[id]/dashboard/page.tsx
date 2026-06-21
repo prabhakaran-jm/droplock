@@ -16,6 +16,7 @@ import {
   getDropStats,
   getRejectedAtCapacityCount,
 } from "@/lib/reservation-engine";
+import { DEMO_DROP_ID } from "@/lib/constants";
 import { dropRepository } from "@/lib/repositories";
 import type { DropMetrics } from "@/lib/types";
 
@@ -144,6 +145,7 @@ export default async function DashboardPage({
         <CompareDemoSection
           dropId={drop.id}
           configuredInventory={stats.configuredInventory}
+          isDemoDrop={drop.id === DEMO_DROP_ID}
         />
 
         <section className="mt-8 grid gap-6 lg:grid-cols-2">

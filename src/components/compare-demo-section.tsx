@@ -10,11 +10,13 @@ import type { CompareBurstResult } from "@/lib/compare-burst";
 interface CompareDemoSectionProps {
   dropId: string;
   configuredInventory: number;
+  isDemoDrop: boolean;
 }
 
 export function CompareDemoSection({
   dropId,
   configuredInventory,
+  isDemoDrop,
 }: CompareDemoSectionProps) {
   const router = useRouter();
   const [isRunning, setIsRunning] = useState(false);
@@ -72,10 +74,17 @@ export function CompareDemoSection({
       </p>
 
       <div className="mt-4">
-        <Button onClick={handleCompare} disabled={isRunning}>
+        <Button onClick={handleCompare} disabled={isRunning || !isDemoDrop}>
           Run 500-buyer comparison
         </Button>
       </div>
+
+      {!isDemoDrop && (
+        <p className="mt-3 text-sm text-amber-700">
+          Comparison demo is limited to the seeded demo drop. It resets inventory
+          and must not run against user-created drops.
+        </p>
+      )}
 
       {isRunning && (
         <p className="mt-4 text-sm text-zinc-600">
@@ -113,8 +122,13 @@ export function CompareDemoSection({
             <span className="font-medium text-zinc-900">
               {result.buyers.toLocaleString()} concurrent buyers
             </span>{" "}
-            attempted purchase. The naive system oversold inventory. DropLock
-            enforced the configured inventory cap.
+            attempted purchase.
+            {result.naive.oversoldUnits > 0 ? (
+              <> The naive system oversold inventory.</>
+            ) : (
+              <> The naive system recorded {result.naive.sold.toLocaleString()} sold against a cap of {inventory.toLocaleString()}.</>
+            )}{" "}
+            DropLock enforced the configured inventory cap.
           </p>
 
           <div className="grid gap-6 lg:grid-cols-2">

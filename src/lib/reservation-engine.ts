@@ -2,7 +2,12 @@ import type { PoolClient } from "pg";
 import { MAX_OCC_RETRIES } from "./constants";
 import { resolveBurstConcurrency, runSettledInBatches } from "./burst-batch";
 import { cleanupNaiveRunsForDrop } from "./naive-simulation";
-import { query, withTransaction } from "./db";
+import {
+  deleteOrdersForDrop,
+  deletePurchaseAttemptsForDrop,
+  query,
+  withTransaction,
+} from "./db";
 import { deriveBucketStatus } from "./buckets";
 import { bucketRepository, dropRepository } from "./repositories";
 import type { ReservationBucket } from "./types";
@@ -495,16 +500,12 @@ export async function resetDemoDrop(dropId: string): Promise<DropStats> {
     throw new DropNotFoundError(dropId);
   }
 
-  await withTransaction(async (client) => {
-    await client.query(`DELETE FROM orders WHERE drop_id = $1`, [dropId]);
-    await client.query(`DELETE FROM purchase_attempts WHERE drop_id = $1`, [
-      dropId,
-    ]);
-    await client.query(
-      `UPDATE reservation_buckets SET reserved_count = 0 WHERE drop_id = $1`,
-      [dropId],
-    );
-  });
+  await deleteOrdersForDrop(dropId);
+  await deletePurchaseAttemptsForDrop(dropId);
+  await query(
+    `UPDATE reservation_buckets SET reserved_count = 0 WHERE drop_id = $1`,
+    [dropId],
+  );
 
   await cleanupNaiveRunsForDrop(dropId);
 

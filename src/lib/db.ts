@@ -216,6 +216,58 @@ function isDuplicateSchemaError(error: unknown): boolean {
   );
 }
 
+/** Aurora DSQL caps rows touched per transaction — batch wide deletes. */
+export const DSQL_DELETE_BATCH_SIZE = 500;
+
+export async function deletePurchaseAttemptsForDrop(
+  dropId: string,
+): Promise<void> {
+  while (true) {
+    const result = await query(
+      `DELETE FROM purchase_attempts
+       WHERE id IN (
+         SELECT id FROM purchase_attempts
+         WHERE drop_id = $1
+         LIMIT $2
+       )`,
+      [dropId, DSQL_DELETE_BATCH_SIZE],
+    );
+    if ((result.rowCount ?? 0) === 0) break;
+  }
+}
+
+export async function deleteOrdersForDrop(dropId: string): Promise<void> {
+  while (true) {
+    const result = await query(
+      `DELETE FROM orders
+       WHERE id IN (
+         SELECT id FROM orders
+         WHERE drop_id = $1
+         LIMIT $2
+       )`,
+      [dropId, DSQL_DELETE_BATCH_SIZE],
+    );
+    if ((result.rowCount ?? 0) === 0) break;
+  }
+}
+
+export async function deleteNaiveSimulationAttemptsForRun(
+  runId: string,
+): Promise<void> {
+  while (true) {
+    const result = await query(
+      `DELETE FROM naive_simulation_attempts
+       WHERE id IN (
+         SELECT id FROM naive_simulation_attempts
+         WHERE run_id = $1
+         LIMIT $2
+       )`,
+      [runId, DSQL_DELETE_BATCH_SIZE],
+    );
+    if ((result.rowCount ?? 0) === 0) break;
+  }
+}
+
 export async function closePool(): Promise<void> {
   if (globalForDb.auroraPool) {
     await globalForDb.auroraPool.end();

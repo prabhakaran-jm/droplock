@@ -10,7 +10,11 @@
  * naive_simulation_* and naive_orders — never orders or reservation_buckets.
  */
 
-import { query, withTransaction } from "./db";
+import {
+  deleteNaiveSimulationAttemptsForRun,
+  query,
+  withTransaction,
+} from "./db";
 
 export interface NaiveSimulationResult {
   sold: number;
@@ -38,9 +42,7 @@ export async function cleanupNaiveRunsForDrop(dropId: string): Promise<void> {
   );
 
   for (const run of runs.rows) {
-    await query(`DELETE FROM naive_simulation_attempts WHERE run_id = $1`, [
-      run.id,
-    ]);
+    await deleteNaiveSimulationAttemptsForRun(run.id);
     await query(`DELETE FROM naive_orders WHERE run_id = $1`, [run.id]);
   }
 

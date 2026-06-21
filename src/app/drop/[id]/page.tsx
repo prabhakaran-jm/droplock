@@ -25,7 +25,8 @@ export default async function DropPage({
       <Header />
       <main className="mx-auto max-w-6xl flex-1 px-6 py-12">
         <div className="flex flex-wrap items-center gap-3">
-          <Badge variant="live">LIVE</Badge>
+          <Badge variant="live">LIVE DROP</Badge>
+          <Badge variant="neutral">Aurora DSQL reservations</Badge>
           <span className="font-mono text-xs text-zinc-400">{drop.id}</span>
         </div>
 
@@ -33,6 +34,10 @@ export default async function DropPage({
           {drop.name}
         </h1>
         <p className="mt-2 max-w-2xl text-zinc-600">{drop.description}</p>
+        <p className="mt-3 max-w-2xl text-sm text-zinc-500">
+          Global scarcity event — reservations are enforced against a single
+          worldwide cap backed by Aurora DSQL.
+        </p>
 
         <DropLiveSection
           dropId={drop.id}

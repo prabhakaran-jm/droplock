@@ -14,9 +14,9 @@ export function ArchitecturePanel() {
     <Card>
       <h2 className="font-semibold text-zinc-900">Architecture</h2>
       <p className="mt-2 text-sm leading-relaxed text-zinc-600">
-        DropLock avoids a single hot inventory row by spreading each drop
-        across inventory shards. Aurora DSQL remains the strongly consistent
-        source of truth for committed orders.
+        Stateless Vercel API routes accept reservation requests at scale.
+        Aurora DSQL shards the global cap and commits orders with transactional
+        integrity — no single hot inventory row.
       </p>
 
       <div className="mt-6 flex flex-wrap items-center gap-2">

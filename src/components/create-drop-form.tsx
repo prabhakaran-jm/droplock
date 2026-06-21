@@ -6,6 +6,13 @@ import { createDropAction } from "@/lib/actions";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
+const NAME_EXAMPLES = [
+  "Founder Badge Mint",
+  "Final Boss Sword Drop",
+  "World Tour Presale",
+  "Limited Creator Hoodie",
+] as const;
+
 export function CreateDropForm() {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -31,15 +38,18 @@ export function CreateDropForm() {
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>
           <label htmlFor="name" className="block text-sm font-medium text-zinc-700">
-            Product Name
+            Drop name
           </label>
           <input
             id="name"
             name="name"
             required
-            placeholder="Limited Edition Sneaker"
+            placeholder={NAME_EXAMPLES[0]}
             className="mt-1.5 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900"
           />
+          <p className="mt-1.5 text-xs text-zinc-500">
+            e.g. {NAME_EXAMPLES.join(", ")}
+          </p>
         </div>
 
         <div>
@@ -54,7 +64,7 @@ export function CreateDropForm() {
             name="description"
             required
             rows={3}
-            placeholder="Global limited drop with Aurora DSQL inventory locking"
+            placeholder="Global scarcity event — one cap worldwide, enforced by Aurora DSQL"
             className="mt-1.5 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900"
           />
         </div>
@@ -65,7 +75,7 @@ export function CreateDropForm() {
               htmlFor="inventory"
               className="block text-sm font-medium text-zinc-700"
             >
-              Global Inventory
+              Global inventory cap
             </label>
             <input
               id="inventory"
@@ -76,6 +86,9 @@ export function CreateDropForm() {
               defaultValue={100}
               className="mt-1.5 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900"
             />
+            <p className="mt-1 text-xs text-zinc-500">
+              Maximum successful reservations worldwide
+            </p>
           </div>
           <div>
             <label
@@ -102,7 +115,7 @@ export function CreateDropForm() {
             htmlFor="purchaseLimit"
             className="block text-sm font-medium text-zinc-700"
           >
-            Purchase limit per buyer
+            Per-buyer limit
           </label>
           <input
             id="purchaseLimit"
@@ -113,6 +126,9 @@ export function CreateDropForm() {
             defaultValue={1}
             className="mt-1.5 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900"
           />
+          <p className="mt-1 text-xs text-zinc-500">
+            Max reservations per buyer for this drop
+          </p>
         </div>
 
         {error && (
@@ -120,7 +136,7 @@ export function CreateDropForm() {
         )}
 
         <Button type="submit" disabled={pending} className="w-full sm:w-auto">
-          {pending ? "Creating…" : "Create Drop"}
+          {pending ? "Creating…" : "Launch Drop"}
         </Button>
       </form>
     </Card>

@@ -3,15 +3,15 @@ import { Card } from "./card";
 const blocks = [
   {
     title: "Problem",
-    body: "Global flash sales fail under concurrency — overselling is common in distributed systems.",
+    body: "Global scarcity events — tickets, game items, sneakers, creator drops — fail when concurrent demand oversells a shared cap.",
   },
   {
     title: "Solution",
-    body: "DropLock uses Aurora DSQL with bucketed reservation sharding to enforce a global inventory invariant under high contention.",
+    body: "DropLock uses Aurora DSQL with sharded reservations and transactional enforcement so million-scale bursts cannot exceed configured inventory.",
   },
   {
     title: "Guarantee",
-    body: "The system guarantees: successfulPurchases ≤ configuredInventory",
+    body: "Successful reservations ≤ configured global cap — provable from the audit trail after every burst.",
   },
 ] as const;
 

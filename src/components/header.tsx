@@ -19,6 +19,9 @@ export function Header() {
           <span className="text-lg font-semibold tracking-tight text-zinc-900">
             DropLock
           </span>
+          <span className="hidden text-xs text-zinc-500 sm:inline">
+            Global scarcity engine
+          </span>
         </Link>
         <nav className="hidden items-center gap-6 text-sm font-medium text-zinc-600 sm:flex">
           {navLinks.map((link) => (

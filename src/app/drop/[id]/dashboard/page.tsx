@@ -7,6 +7,7 @@ import { ArchitecturePanel } from "@/components/ui/architecture-panel";
 import { Badge } from "@/components/ui/badge";
 import { BucketGrid } from "@/components/ui/bucket-grid";
 import { Button } from "@/components/ui/button";
+import { HowThisScalesPanel } from "@/components/ui/how-this-scales-panel";
 import { InvariantProofPanel } from "@/components/ui/invariant-proof-panel";
 import { KeyInsightCard } from "@/components/ui/key-insight-card";
 import { MetricTile } from "@/components/ui/metric-tile";
@@ -67,7 +68,7 @@ export default async function DashboardPage({
               </Badge>
             </div>
             <p className="mt-4 text-sm font-medium uppercase tracking-wider text-zinc-500">
-              Integrity Audit Console
+              Global scarcity audit
             </p>
             <h1 className="mt-1 text-3xl font-semibold tracking-tight text-zinc-900">
               {drop.name}
@@ -88,19 +89,23 @@ export default async function DashboardPage({
         </div>
 
         <section className="mt-8">
+          <HowThisScalesPanel />
+        </section>
+
+        <section className="mt-8">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-            Inventory Ledger
+            Inventory ledger
           </h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <MetricTile
-              label="Configured Inventory"
+              label="Configured cap"
               value={metrics.configuredInventory}
-              hint="Global cap across all regions"
+              hint="Global inventory limit for this scarcity event"
             />
             <MetricTile
-              label="Successful Purchases"
+              label="Reservations confirmed"
               value={metrics.successfulPurchases}
-              hint="Committed orders"
+              hint="Committed orders in Aurora DSQL"
             />
             <MetricTile
               label="Failed Attempts"

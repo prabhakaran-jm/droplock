@@ -67,10 +67,10 @@ export function CompareDemoSection({
         Naive vs DropLock
       </h2>
       <p className="mt-3 max-w-3xl text-sm leading-relaxed text-zinc-600">
-        Naive inventory systems read a count, then write later. Under concurrent
-        demand, stale reads can allow too many purchases. DropLock uses Aurora
-        DSQL transactions, inventory shards, and a conflict retry mechanism to
-        enforce the global cap.
+        Traditional inventory counters break under global flash-sale pressure.
+        DropLock is built for high-concurrency scarcity events — Aurora DSQL
+        transactions, inventory shards, and a conflict retry mechanism enforce
+        the configured cap.
       </p>
 
       <div className="mt-4">

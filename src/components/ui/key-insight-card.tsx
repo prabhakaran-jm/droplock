@@ -7,8 +7,9 @@ export function KeyInsightCard() {
         Key Insight
       </p>
       <p className="mt-3 text-base leading-relaxed text-zinc-50">
-        Instead of one global inventory counter, DropLock distributes inventory
-        into inventory shards to avoid hot-row contention under Aurora DSQL.
+        Million-scale drops need more than one inventory counter. DropLock
+        shards the global cap across Aurora DSQL rows so concurrent
+        reservations spread instead of colliding on a single hot row.
       </p>
     </Card>
   );

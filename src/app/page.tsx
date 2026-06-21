@@ -3,6 +3,7 @@ import { Header } from "@/components/header";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { DEMO_DROP_ID } from "@/lib/constants";
 
 export default function HomePage() {
   return (
@@ -24,10 +25,10 @@ export default function HomePage() {
             </p>
             <div className="mt-10 flex flex-wrap gap-3">
               <Button href="/create">Create Drop</Button>
-              <Button href="/drop/demo-drop-001" variant="secondary">
+              <Button href={`/drop/${DEMO_DROP_ID}`} variant="secondary">
                 View Live Drop
               </Button>
-              <Button href="/drop/demo-drop-001/dashboard" variant="ghost">
+              <Button href={`/drop/${DEMO_DROP_ID}/dashboard`} variant="ghost">
                 View Integrity Dashboard
               </Button>
             </div>
@@ -86,7 +87,7 @@ export default function HomePage() {
             <div className="flex flex-wrap gap-3">
               <Button href="/create">Create Drop</Button>
               <Link
-                href="/drop/demo-drop-001"
+                href={`/drop/${DEMO_DROP_ID}`}
                 className="text-sm font-medium text-zinc-600 underline-offset-4 hover:text-zinc-900 hover:underline"
               >
                 View demo drop →

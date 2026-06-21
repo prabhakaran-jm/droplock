@@ -1,10 +1,11 @@
 import Link from "next/link";
+import { DEMO_DROP_ID } from "@/lib/constants";
 
 const navLinks = [
   { href: "/", label: "Home" },
   { href: "/create", label: "Create Drop" },
-  { href: "/drop/demo-drop-001", label: "Live Drop" },
-  { href: "/drop/demo-drop-001/dashboard", label: "Dashboard" },
+  { href: `/drop/${DEMO_DROP_ID}`, label: "Live Drop" },
+  { href: `/drop/${DEMO_DROP_ID}/dashboard`, label: "Dashboard" },
 ];
 
 export function Header() {

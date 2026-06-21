@@ -7,7 +7,13 @@ import { BucketGrid } from "@/components/ui/bucket-grid";
 import { Button } from "@/components/ui/button";
 import { InvariantProofPanel } from "@/components/ui/invariant-proof-panel";
 import { MetricTile } from "@/components/ui/metric-tile";
-import { getDrop, isInvariantPassed } from "@/lib/store";
+import {
+  getDropBuckets,
+  getDropStats,
+  getRejectedAtCapacityCount,
+} from "@/lib/reservation-engine";
+import { dropRepository } from "@/lib/repositories";
+import type { DropMetrics } from "@/lib/types";
 
 export default async function DashboardPage({
   params,
@@ -15,13 +21,33 @@ export default async function DashboardPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const drop = getDrop(id);
+  const drop = await dropRepository.findById(id);
 
   if (!drop) notFound();
 
-  const { metrics } = drop;
+  const [stats, buckets, rejectedAtCapacity] = await Promise.all([
+    getDropStats(id),
+    getDropBuckets(id),
+    getRejectedAtCapacityCount(id),
+  ]);
+
+  if (!stats) notFound();
+
+  const metrics: DropMetrics = {
+    configuredInventory: stats.configuredInventory,
+    successfulPurchases: stats.successfulPurchases,
+    failedAttempts: stats.failedAttempts,
+    oversoldUnits: stats.oversoldUnits,
+    buckets,
+    contention: {
+      conflictRetries: stats.conflictRetries,
+      reservationConflictsResolved: stats.successfulPurchases,
+      rejectedAtCapacity,
+    },
+  };
+
+  const invariantPassed = stats.oversoldUnits === 0;
   const { contention } = metrics;
-  const invariantPassed = isInvariantPassed(metrics);
 
   return (
     <>

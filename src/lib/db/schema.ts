@@ -32,8 +32,14 @@ export const SCHEMA_STATEMENTS = [
     drop_id UUID NOT NULL,
     outcome VARCHAR(50) NOT NULL,
     failure_reason TEXT,
+    occ_retries INTEGER NOT NULL DEFAULT 0,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
   )`,
+] as const;
+
+/** Idempotent migrations for databases initialized before occ_retries existed. */
+export const MIGRATION_STATEMENTS = [
+  `ALTER TABLE purchase_attempts ADD COLUMN occ_retries INTEGER`,
 ] as const;
 
 export const INDEX_STATEMENTS = [

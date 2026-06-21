@@ -1,6 +1,10 @@
 import { AuroraDSQLPool } from "@aws/aurora-dsql-node-postgres-connector";
 import type { PoolClient, QueryResult, QueryResultRow } from "pg";
-import { INDEX_STATEMENTS, SCHEMA_STATEMENTS } from "./db/schema";
+import {
+  INDEX_STATEMENTS,
+  MIGRATION_STATEMENTS,
+  SCHEMA_STATEMENTS,
+} from "./db/schema";
 
 export interface DbConfig {
   host: string;
@@ -91,6 +95,20 @@ export async function initializeSchema(): Promise<void> {
 
   for (const statement of INDEX_STATEMENTS) {
     await query(statement);
+  }
+
+  for (const statement of MIGRATION_STATEMENTS) {
+    try {
+      await query(statement);
+    } catch (error) {
+      const pgError = error as { code?: string; message?: string };
+      const duplicateColumn =
+        pgError.code === "42701" ||
+        pgError.message?.toLowerCase().includes("already exists");
+      if (!duplicateColumn) {
+        throw error;
+      }
+    }
   }
 }
 

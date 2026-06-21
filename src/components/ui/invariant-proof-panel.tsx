@@ -6,26 +6,29 @@ interface InvariantProofPanelProps {
   passed: boolean;
 }
 
-export function InvariantProofPanel({ metrics, passed }: InvariantProofPanelProps) {
+export function InvariantProofPanel({
+  metrics,
+  passed,
+}: InvariantProofPanelProps) {
   const { configuredInventory, successfulPurchases, oversoldUnits } = metrics;
   const computedOversold = Math.max(0, successfulPurchases - configuredInventory);
 
   return (
     <Card>
       <div className="flex items-center justify-between gap-4">
-        <h2 className="font-semibold text-zinc-900">Invariant Proof</h2>
+        <h2 className="font-semibold text-foreground">Invariant Proof</h2>
         <span
-          className={`rounded-full border px-2.5 py-0.5 font-mono text-xs font-medium ${
+          className={`rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold ring-1 ring-inset ${
             passed
-              ? "border-zinc-900 bg-zinc-900 text-white"
-              : "border-red-600 bg-red-600 text-white"
+              ? "bg-success-muted text-success ring-success/25"
+              : "bg-destructive-muted text-destructive ring-destructive/25"
           }`}
         >
           {passed ? "PASSED" : "FAILED"}
         </span>
       </div>
 
-      <p className="mt-2 text-sm text-zinc-600">
+      <p className="mt-2 text-sm text-muted-foreground">
         Post-commit audit confirming purchases never exceed the global inventory
         cap.
       </p>
@@ -46,7 +49,7 @@ export function InvariantProofPanel({ metrics, passed }: InvariantProofPanelProp
           highlight
         />
 
-        <div className="border-t border-zinc-200 pt-4">
+        <div className="border-t border-border pt-4">
           <ProofLine
             label="Oversold check"
             expression={`${computedOversold} unit(s) oversold`}
@@ -55,11 +58,17 @@ export function InvariantProofPanel({ metrics, passed }: InvariantProofPanelProp
         </div>
       </div>
 
-      <div className="mt-6 flex items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-3">
+      <div
+        className={`mt-6 flex items-center gap-2 rounded-lg border px-4 py-3 ${
+          passed
+            ? "border-success/25 bg-success-muted"
+            : "border-destructive/25 bg-destructive-muted"
+        }`}
+      >
         <span
-          className={`inline-block h-2 w-2 rounded-full ${passed ? "bg-zinc-900" : "bg-red-600"}`}
+          className={`inline-block h-2 w-2 rounded-full ${passed ? "bg-success" : "bg-destructive"}`}
         />
-        <span className="text-sm text-zinc-700">
+        <span className="text-sm text-foreground">
           {passed
             ? "No overselling detected — distributed inventory invariant holds"
             : `${oversoldUnits} unit(s) oversold — invariant violated`}
@@ -80,9 +89,11 @@ function ProofLine({
 }) {
   return (
     <div>
-      <p className="text-xs uppercase tracking-wider text-zinc-400">{label}</p>
+      <p className="text-xs uppercase tracking-wider text-muted-foreground">
+        {label}
+      </p>
       <p
-        className={`mt-1 ${highlight ? "font-semibold text-zinc-900" : "text-zinc-700"}`}
+        className={`mt-1 ${highlight ? "font-semibold text-foreground" : "text-muted-foreground"}`}
       >
         {expression}
       </p>

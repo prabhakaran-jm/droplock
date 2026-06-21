@@ -13,9 +13,13 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "DropLock — Global drops without overselling",
+  title: "DropLock — Global scarcity engine on Aurora DSQL",
   description:
-    "Run limited global product drops with Aurora DSQL inventory consistency. Zero overselling, even during flash-sale spikes.",
+    "DropLock is a global scarcity engine powered by Aurora DSQL. Any number of buyers can compete worldwide for a limited inventory cap — successful purchases never exceed configured inventory.",
+};
+
+export const viewport = {
+  themeColor: "#07080a",
 };
 
 export default function RootLayout({
@@ -26,9 +30,11 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} h-full bg-background antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col bg-background text-foreground">
+        {children}
+      </body>
     </html>
   );
 }

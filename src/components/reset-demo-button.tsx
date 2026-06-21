@@ -43,11 +43,11 @@ export function ResetDemoButton({ dropId, onReset }: ResetDemoButtonProps) {
   }
 
   return (
-    <div className="rounded-lg border border-dashed border-zinc-300 bg-zinc-50 p-4">
-      <p className="text-xs font-medium uppercase tracking-wider text-zinc-500">
+    <div className="rounded-lg border border-dashed border-border-strong bg-muted p-4">
+      <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
         Demo only
       </p>
-      <p className="mt-1 text-sm text-zinc-600">
+      <p className="mt-1 text-sm text-muted-foreground">
         Clear orders and purchase attempts, then restore full inventory so you
         can rerun the flash-sale simulation.
       </p>
@@ -59,7 +59,7 @@ export function ResetDemoButton({ dropId, onReset }: ResetDemoButtonProps) {
       >
         {isResetting ? "Resetting..." : "Reset Demo Drop"}
       </Button>
-      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+      {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
     </div>
   );
 }

@@ -1,5 +1,3 @@
-import { Card } from "./card";
-
 interface SimulationRecapPanelProps {
   buyers: number;
   succeeded: number;
@@ -19,51 +17,57 @@ export function SimulationRecapPanel({
   unexpectedErrors,
   oversoldUnits,
 }: SimulationRecapPanelProps) {
+  const rows = [
+    { label: "Buyers attempted", value: buyers, accent: "text-foreground" },
+    { label: "Succeeded", value: succeeded, accent: "text-success" },
+    { label: "Rejected at capacity", value: soldOut, accent: "text-foreground" },
+    {
+      label: "Conflict retries resolved",
+      value: conflictRetries,
+      accent: "text-accent",
+    },
+    ...(unexpectedErrors > 0
+      ? [
+          {
+            label: "Unexpected errors",
+            value: unexpectedErrors,
+            accent: "text-warning",
+          },
+        ]
+      : []),
+    {
+      label: "Oversold units",
+      value: oversoldUnits,
+      accent: oversoldUnits > 0 ? "text-destructive" : "text-success",
+    },
+  ];
+
   return (
-    <Card className="border-sky-200 bg-sky-50/50">
-      <h3 className="text-sm font-semibold text-zinc-900">What just happened</h3>
-      <ul className="mt-4 space-y-2 text-sm leading-relaxed text-zinc-700">
-        <li>
-          <span className="font-medium text-zinc-900">
-            {buyers.toLocaleString()} buyers
-          </span>{" "}
-          attempted purchase
-        </li>
-        <li>
-          <span className="font-medium text-zinc-900">
-            {succeeded.toLocaleString()} succeeded
-          </span>
-        </li>
-        <li>
-          <span className="font-medium text-zinc-900">
-            {soldOut.toLocaleString()} rejected at capacity
-          </span>
-        </li>
-        <li>
-          <span className="font-medium text-zinc-900">
-            {conflictRetries.toLocaleString()} conflict retries resolved
-          </span>{" "}
-          by the conflict retry mechanism
-        </li>
-        {unexpectedErrors > 0 && (
-          <li>
-            <span className="font-medium text-zinc-900">
-              {unexpectedErrors.toLocaleString()} unexpected errors
-            </span>
-          </li>
-        )}
-        <li>
-          <span className="font-medium text-zinc-900">
-            {oversoldUnits.toLocaleString()} oversold units
-          </span>
-        </li>
-      </ul>
+    <div className="rounded-xl border border-accent/25 bg-accent-muted p-6">
+      <h3 className="text-sm font-semibold text-foreground">
+        What just happened
+      </h3>
+      <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {rows.map((row) => (
+          <div
+            key={row.label}
+            className="rounded-lg border border-border bg-card px-4 py-3"
+          >
+            <dt className="text-xs text-muted-foreground">{row.label}</dt>
+            <dd
+              className={`mt-1 font-mono text-xl font-semibold tabular-nums ${row.accent}`}
+            >
+              {row.value.toLocaleString()}
+            </dd>
+          </div>
+        ))}
+      </dl>
       {(conflictExhausted > 0 || unexpectedErrors > 0) && (
-        <p className="mt-4 text-sm text-amber-700">
+        <p className="mt-4 text-sm text-warning">
           Some simulated buyers exhausted retry attempts during the burst. The
           inventory invariant still held.
         </p>
       )}
-    </Card>
+    </div>
   );
 }

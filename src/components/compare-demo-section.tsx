@@ -63,14 +63,14 @@ export function CompareDemoSection({
 
   return (
     <section className="mt-8">
-      <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+      <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
         Naive vs DropLock
       </h2>
-      <p className="mt-3 max-w-3xl text-sm leading-relaxed text-zinc-600">
+      <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground">
         Traditional inventory counters break under global flash-sale pressure.
         DropLock is built for high-concurrency scarcity events — Aurora DSQL
-        transactions, inventory shards, and a conflict retry mechanism enforce
-        the configured cap.
+        distributed transactions, inventory shards, and a conflict retry
+        mechanism enforce the configured cap.
       </p>
 
       <div className="mt-4">
@@ -80,37 +80,37 @@ export function CompareDemoSection({
       </div>
 
       {!isDemoDrop && (
-        <p className="mt-3 text-sm text-amber-700">
+        <p className="mt-3 text-sm text-warning">
           Comparison demo is limited to the seeded demo drop. It resets inventory
           and must not run against user-created drops.
         </p>
       )}
 
       {isRunning && (
-        <p className="mt-4 text-sm text-zinc-600">
+        <p className="mt-4 text-sm text-muted-foreground">
           Running naive burst, then resetting and running DropLock safe burst...
         </p>
       )}
 
       {error && !isRunning && (
-        <p className="mt-4 text-sm text-red-600">{error}</p>
+        <p className="mt-4 text-sm text-destructive">{error}</p>
       )}
 
       {result && !isRunning && (
         <div className="mt-6 space-y-6">
-          <Card className="border-zinc-300 bg-zinc-50/80">
-            <h3 className="text-sm font-semibold text-zinc-900">
+          <Card>
+            <h3 className="text-sm font-semibold text-foreground">
               Global Inventory Integrity
             </h3>
             <div className="mt-4 flex flex-wrap gap-4">
               <div className="flex items-center gap-2">
-                <span className="text-sm text-zinc-600">Naive:</span>
+                <span className="text-sm text-muted-foreground">Naive:</span>
                 <Badge variant={naiveFailed ? "error" : "success"}>
                   {naiveFailed ? "FAILED" : "PASSED"}
                 </Badge>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-sm text-zinc-600">DropLock:</span>
+                <span className="text-sm text-muted-foreground">DropLock:</span>
                 <Badge variant={droplockPassed ? "success" : "error"}>
                   {droplockPassed ? "PASSED" : "FAILED"}
                 </Badge>
@@ -118,8 +118,8 @@ export function CompareDemoSection({
             </div>
           </Card>
 
-          <p className="max-w-3xl text-sm leading-relaxed text-zinc-700">
-            <span className="font-medium text-zinc-900">
+          <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+            <span className="font-medium text-foreground">
               {result.buyers.toLocaleString()} concurrent buyers
             </span>{" "}
             attempted purchase.
@@ -132,58 +132,58 @@ export function CompareDemoSection({
           </p>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <Card className="border-red-300 bg-red-50/40 ring-1 ring-red-200">
+            <Card className="border-destructive/30 ring-1 ring-destructive/10">
               <div className="flex items-center justify-between gap-2">
-                <CardTitle className="font-semibold text-zinc-800">
+                <CardTitle className="font-semibold text-foreground">
                   Naive System
                 </CardTitle>
                 <Badge variant="error">Status: FAILED</Badge>
               </div>
               <dl className="mt-5 space-y-4">
                 <div>
-                  <dt className="text-sm text-zinc-600">Sold</dt>
-                  <dd className="mt-1 text-2xl font-semibold tracking-tight text-zinc-900">
+                  <dt className="text-sm text-muted-foreground">Sold</dt>
+                  <dd className="mt-1 font-mono text-2xl font-semibold tracking-tight tabular-nums text-foreground">
                     {result.naive.sold.toLocaleString()} /{" "}
                     {inventory.toLocaleString()}
                   </dd>
                 </div>
-                <div className="rounded-lg border border-red-300 bg-red-100/60 px-4 py-3">
-                  <dt className="text-sm font-medium text-red-800">
+                <div className="rounded-lg border border-destructive/30 bg-destructive-muted px-4 py-3">
+                  <dt className="text-sm font-medium text-destructive">
                     Oversold
                   </dt>
-                  <dd className="mt-1 text-3xl font-bold tracking-tight text-red-700">
+                  <dd className="mt-1 font-mono text-3xl font-bold tracking-tight tabular-nums text-destructive">
                     {result.naive.oversoldUnits.toLocaleString()}
                   </dd>
-                  <p className="mt-1 text-xs text-red-700/80">
+                  <p className="mt-1 text-xs text-destructive/80">
                     Inventory cap exceeded
                   </p>
                 </div>
               </dl>
             </Card>
 
-            <Card className="border-emerald-300 bg-emerald-50/40 ring-1 ring-emerald-200">
+            <Card className="border-success/30 ring-1 ring-success/10">
               <div className="flex items-center justify-between gap-2">
-                <CardTitle className="font-semibold text-zinc-800">
+                <CardTitle className="font-semibold text-foreground">
                   DropLock on Aurora DSQL
                 </CardTitle>
                 <Badge variant="success">Status: PASSED</Badge>
               </div>
               <dl className="mt-5 space-y-4">
                 <div>
-                  <dt className="text-sm text-zinc-600">Sold</dt>
-                  <dd className="mt-1 text-2xl font-semibold tracking-tight text-zinc-900">
+                  <dt className="text-sm text-muted-foreground">Sold</dt>
+                  <dd className="mt-1 font-mono text-2xl font-semibold tracking-tight tabular-nums text-foreground">
                     {result.droplock.sold.toLocaleString()} /{" "}
                     {inventory.toLocaleString()}
                   </dd>
                 </div>
-                <div className="rounded-lg border border-emerald-300 bg-emerald-100/60 px-4 py-3">
-                  <dt className="text-sm font-medium text-emerald-800">
+                <div className="rounded-lg border border-success/30 bg-success-muted px-4 py-3">
+                  <dt className="text-sm font-medium text-success">
                     Oversold
                   </dt>
-                  <dd className="mt-1 text-3xl font-bold tracking-tight text-emerald-700">
+                  <dd className="mt-1 font-mono text-3xl font-bold tracking-tight tabular-nums text-success">
                     0
                   </dd>
-                  <p className="mt-1 text-xs text-emerald-700/80">
+                  <p className="mt-1 text-xs text-success/80">
                     Inventory cap respected
                   </p>
                 </div>
@@ -191,8 +191,8 @@ export function CompareDemoSection({
             </Card>
           </div>
 
-          <details className="text-xs text-zinc-500">
-            <summary className="cursor-pointer select-none hover:text-zinc-700">
+          <details className="text-xs text-muted-foreground">
+            <summary className="cursor-pointer select-none hover:text-foreground">
               Run details
             </summary>
             <dl className="mt-2 space-y-1 pl-1">

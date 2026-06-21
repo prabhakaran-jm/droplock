@@ -7,7 +7,7 @@ const points = [
   },
   {
     title: "Aurora DSQL transactions",
-    body: "Conditional updates enforce the cap inside the database. Successful reservations commit only when capacity remains.",
+    body: "Distributed, conditional updates enforce the cap inside the database. Successful reservations commit only when capacity remains.",
   },
   {
     title: "Stateless Vercel API routes",
@@ -15,23 +15,23 @@ const points = [
   },
   {
     title: "Audit trail after every burst",
-    body: "Purchase attempts, conflict retries, and oversold units are recorded so the invariant can be verified after flash-sale load.",
+    body: "Purchase attempts, conflict retries resolved, and oversold units are recorded so the invariant can be verified after flash-sale load.",
   },
 ] as const;
 
 export function HowThisScalesPanel() {
   return (
     <section>
-      <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+      <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
         How this scales
       </h2>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         {points.map((point) => (
           <Card key={point.title}>
-            <h3 className="text-sm font-semibold text-zinc-900">
+            <h3 className="text-sm font-semibold text-foreground">
               {point.title}
             </h3>
-            <p className="mt-2 text-sm leading-relaxed text-zinc-600">
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               {point.body}
             </p>
           </Card>

@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { PurchaseButton } from "@/components/purchase-button";
 import { ResetDemoButton } from "@/components/reset-demo-button";
 import { SimulateBuyersButton } from "@/components/simulate-buyers-button";
+import { StripeCheckoutButton } from "@/components/stripe-checkout-button";
+import { StripeCheckoutReturn } from "@/components/stripe-checkout-return";
 import { Card, CardTitle, CardValue } from "@/components/ui/card";
 import type { DropStats } from "@/lib/reservation-engine";
 
@@ -11,12 +13,14 @@ interface DropLiveSectionProps {
   dropId: string;
   price: number;
   initialStats: DropStats;
+  stripeCheckoutEnabled?: boolean;
 }
 
 export function DropLiveSection({
   dropId,
   price,
   initialStats,
+  stripeCheckoutEnabled = false,
 }: DropLiveSectionProps) {
   const [stats, setStats] = useState(initialStats);
   const [soldOut, setSoldOut] = useState(initialStats.remainingInventory === 0);
@@ -46,6 +50,16 @@ export function DropLiveSection({
 
   return (
     <>
+      {stripeCheckoutEnabled && (
+        <Suspense fallback={null}>
+          <StripeCheckoutReturn
+            dropId={dropId}
+            onComplete={refreshStats}
+            onSoldOut={handleSoldOut}
+          />
+        </Suspense>
+      )}
+
       <div className="mt-8 grid gap-6 sm:grid-cols-3">
         <Card>
           <CardTitle>Price</CardTitle>
@@ -79,7 +93,7 @@ export function DropLiveSection({
           worldwide inventory limit. Successful reservations are committed
           transactionally — no in-memory counters, no regional drift.
         </p>
-        <div className="mt-4">
+        <div className="mt-4 space-y-4">
           <PurchaseButton
             key={resetToken}
             dropId={dropId}
@@ -87,6 +101,25 @@ export function DropLiveSection({
             onSuccess={refreshStats}
             onSoldOut={handleSoldOut}
           />
+          {stripeCheckoutEnabled && (
+            <div className="border-t border-border pt-4">
+              <p className="text-sm text-muted-foreground">
+                Or complete a Stripe Checkout in test mode — payment is cosmetic;
+                inventory still flows through the same DSQL reservation engine.
+              </p>
+              <div className="mt-3">
+                <StripeCheckoutButton
+                  key={resetToken}
+                  dropId={dropId}
+                  price={price}
+                  disabled={soldOut}
+                />
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">
+                Test card: 4242 4242 4242 4242 · any future expiry · any CVC
+              </p>
+            </div>
+          )}
         </div>
       </Card>
 

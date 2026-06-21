@@ -4,8 +4,10 @@ import { Header } from "@/components/header";
 import { DropLiveSection } from "@/components/drop-live-section";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DEMO_DROP_ID } from "@/lib/constants";
 import { getDropStats } from "@/lib/reservation-engine";
 import { dropRepository } from "@/lib/repositories";
+import { isStripeCheckoutEnabled } from "@/lib/stripe";
 
 export default async function DropPage({
   params,
@@ -53,6 +55,9 @@ export default async function DropPage({
             dropId={drop.id}
             price={drop.price}
             initialStats={stats}
+            stripeCheckoutEnabled={
+              drop.id === DEMO_DROP_ID && isStripeCheckoutEnabled()
+            }
           />
 
           <div className="mt-8 flex flex-wrap gap-3">

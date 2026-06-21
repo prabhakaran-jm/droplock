@@ -1,8 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { simulateBuyers } from "@/lib/actions";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 
 const BURST_OPTIONS = [
@@ -11,22 +9,58 @@ const BURST_OPTIONS = [
   { count: 5000, label: "Simulate 5,000 buyers" },
 ] as const;
 
-export function SimulateBuyersButton({ dropId }: { dropId: string }) {
-  const router = useRouter();
-  const [summary, setSummary] = useState<string | null>(null);
-  const [activeCount, setActiveCount] = useState<number | null>(null);
-  const [isPending, startTransition] = useTransition();
+interface SimulateBuyersButtonProps {
+  dropId: string;
+  onComplete?: () => void | Promise<void>;
+}
 
-  function handleSimulate(count: number) {
-    setActiveCount(count);
-    startTransition(async () => {
-      const result = await simulateBuyers(dropId, count);
+export function SimulateBuyersButton({
+  dropId,
+  onComplete,
+}: SimulateBuyersButtonProps) {
+  const [summary, setSummary] = useState<string | null>(null);
+  const [isRunning, setIsRunning] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSimulate(count: number) {
+    setIsRunning(true);
+    setSummary(null);
+    setError(null);
+
+    try {
+      const response = await fetch(`/api/drops/${dropId}/simulate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ buyers: count }),
+      });
+
+      let data: {
+        buyers?: number;
+        succeeded?: number;
+        failed?: number;
+        error?: string;
+      } = {};
+
+      try {
+        data = await response.json();
+      } catch {
+        // Response may have no JSON body.
+      }
+
+      if (!response.ok) {
+        setError(data.error ?? "Simulation failed. Please try again.");
+        return;
+      }
+
       setSummary(
-        `Flash-sale burst: ${result.attempted.toLocaleString()} attempts — ${result.succeeded.toLocaleString()} reserved, ${result.rejected.toLocaleString()} rejected at capacity`,
+        `Simulated ${(data.buyers ?? count).toLocaleString()} buyers — ${(data.succeeded ?? 0).toLocaleString()} succeeded, ${(data.failed ?? 0).toLocaleString()} rejected`,
       );
-      setActiveCount(null);
-      router.refresh();
-    });
+      await onComplete?.();
+    } catch {
+      setError("Unable to run simulation. Please try again.");
+    } finally {
+      setIsRunning(false);
+    }
   }
 
   return (
@@ -37,13 +71,21 @@ export function SimulateBuyersButton({ dropId }: { dropId: string }) {
             key={count}
             variant="secondary"
             onClick={() => handleSimulate(count)}
-            disabled={isPending}
+            disabled={isRunning}
           >
-            {isPending && activeCount === count ? "Simulating…" : label}
+            {label}
           </Button>
         ))}
       </div>
-      {summary && <p className="text-sm text-zinc-600">{summary}</p>}
+      {isRunning && (
+        <p className="text-sm text-zinc-600">Running flash-sale burst...</p>
+      )}
+      {summary && !isRunning && (
+        <p className="text-sm text-zinc-600">{summary}</p>
+      )}
+      {error && !isRunning && (
+        <p className="text-sm text-red-600">{error}</p>
+      )}
     </div>
   );
 }

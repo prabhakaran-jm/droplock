@@ -1,27 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { getOrCreateBuyerId } from "@/lib/buyer-id";
 
 const SUCCESS_MESSAGE = "Purchase confirmed — inventory reserved globally";
 const SOLD_OUT_MESSAGE = "Sold out — global inventory cap reached";
 const LIMIT_MESSAGE = "Purchase limit reached — one per buyer for this drop";
-const BUYER_ID_STORAGE_KEY = "droplock-buyer-id";
 
 interface PurchaseButtonProps {
   dropId: string;
   soldOut?: boolean;
   onSuccess?: () => void | Promise<void>;
   onSoldOut?: () => void;
-}
-
-function getOrCreateBuyerId(): string {
-  const existing = localStorage.getItem(BUYER_ID_STORAGE_KEY);
-  if (existing) return existing;
-
-  const buyerId = crypto.randomUUID();
-  localStorage.setItem(BUYER_ID_STORAGE_KEY, buyerId);
-  return buyerId;
 }
 
 export function PurchaseButton({
@@ -34,17 +25,12 @@ export function PurchaseButton({
   const [isLoading, setIsLoading] = useState(false);
   const [isSoldOut, setIsSoldOut] = useState(soldOut);
   const [isLimitReached, setIsLimitReached] = useState(false);
-  const [buyerId, setBuyerId] = useState<string | null>(null);
   const idempotencyKeyRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    setBuyerId(getOrCreateBuyerId());
-  }, []);
 
   const disabled = isLoading || isSoldOut || isLimitReached;
 
   async function handlePurchase() {
-    if (!buyerId) return;
+    const buyerId = getOrCreateBuyerId();
 
     if (!idempotencyKeyRef.current) {
       idempotencyKeyRef.current = crypto.randomUUID();

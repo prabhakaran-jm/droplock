@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { ResetDemoButton } from "@/components/reset-demo-button";
-import type { DropStats } from "@/lib/reservation-engine";
 
 interface DashboardResetSectionProps {
   dropId: string;
@@ -11,7 +10,7 @@ interface DashboardResetSectionProps {
 export function DashboardResetSection({ dropId }: DashboardResetSectionProps) {
   const router = useRouter();
 
-  async function handleReset(_stats: DropStats) {
+  function handleReset() {
     router.refresh();
   }
 

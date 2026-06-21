@@ -9,31 +9,37 @@ that enforces the global inventory cap under concurrency.
 ```mermaid
 flowchart TB
     subgraph Client
-        B["Browser / PWA<br/>(buyers, operators)"]
+        B["Browser / PWA<br/>(buyers worldwide)"]
+        ST["Stripe Checkout<br/>(test mode, demo only)"]
     end
 
     subgraph Vercel["Vercel — Next.js 16 (App Router)"]
-        SC["Server Components<br/>drop page · dashboard<br/>(read via repositories)"]
-        RH["Route Handlers<br/>/api/drops/[dropId]/*<br/>purchase · simulate · stats · reset · compare · health"]
+        OIDC["Vercel OIDC → AWS IAM<br/>(production auth)"]
+        SC["Server Components<br/>drop page · dashboard"]
+        RH["Route Handlers<br/>purchase · compare · checkout · stats · reset · health"]
         SA["Server Action<br/>createDropAction"]
     end
 
     subgraph AWS["AWS"]
-        subgraph DSQL["Amazon Aurora DSQL — PostgreSQL, serializable isolation"]
+        subgraph DSQL["Amazon Aurora DSQL — serializable isolation"]
             T1["drops"]
             T2["reservation_buckets<br/>(inventory shards)"]
             T3["orders"]
             T4["purchase_attempts<br/>(audit trail)"]
-            T5["naive_orders +<br/>naive_simulation_* (demo only)"]
+            T5["naive_simulation_*<br/>(honest compare demo)"]
         end
     end
 
     B -->|HTTP| SC
     B -->|fetch JSON| RH
     B -->|form submit| SA
+    B -->|redirect| ST
+    ST -->|success URL| B
+    RH --> OIDC
+    OIDC -->|IAM token| DSQL
     SC -->|SQL read| DSQL
-    RH -->|SQL read/write<br/>transactions + OCC retry| DSQL
-    SA -->|SQL write<br/>createWithBuckets tx| DSQL
+    RH -->|SQL transactions + OCC retry| DSQL
+    SA -->|createWithBuckets tx| DSQL
 ```
 
 > Export: `npx @mermaid-js/mermaid-cli -i docs/architecture.mmd -o docs/architecture.png -b white`
@@ -45,11 +51,11 @@ flowchart TB
 |-----------|------|----------------|
 | Browser / PWA | Client | Buyer and operator UI. Sends `Idempotency-Key` + `X-Buyer-Id` headers on purchase. |
 | Server Components | Next.js RSC | Render drop page and integrity dashboard. Read drop/stats via repositories at request time. |
-| Route Handlers | Next.js API (serverless) | Stateless purchase, simulation, compare, stats, reset, health endpoints. |
+| Route Handlers | Next.js API (serverless) | Stateless purchase, simulation, compare, stats, reset, Stripe checkout (demo), health. |
 | `createDropAction` | Next.js Server Action | Creates a drop + its inventory shards in one DSQL transaction. |
 | `reservation-engine` | Library | Core OCC reservation algorithm, stats, burst simulation, reset. |
 | `repositories` | Library | Typed SQL access for `drops`, `reservation_buckets`, `orders`. |
-| `db` | Library | `AuroraDSQLPool`, `query`, `withTransaction`, schema init. |
+| `db` | Library | `AuroraDSQLPool`, batched deletes for demo reset, OIDC credential path, schema init. |
 | Aurora DSQL | AWS database | Strongly consistent source of truth. Enforces the cap via conditional updates + serializable isolation. |
 
 ## Request flows
@@ -87,7 +93,18 @@ flowchart TB
 2. `runNaiveSimulation` fires concurrent unsafe `SELECT COUNT → INSERT` (no capacity guard) against
    `naive_orders` → oversells.
 3. `resetDemoDrop` clears the demo drop, then `simulateBurst` runs the safe engine → holds the cap.
-4. Returns both results for the side-by-side dashboard cards (naive FAILED vs DropLock PASSED).
+4. Returns both results for the side-by-side dashboard cards (animated count race, naive FAILED vs
+   DropLock PASSED).
+
+### Stripe checkout (demo drop only)
+1. `POST /api/drops/[dropId]/checkout` creates a Stripe **test-mode** hosted checkout session.
+2. User pays on Stripe (`4242…` test card); inventory is **not** decremented by Stripe.
+3. Return URL → `POST /checkout/fulfill` verifies `payment_status=paid`, then calls the same
+   `attemptReservation` path as Buy Now. No webhooks.
+
+### Demo reset
+1. `POST /api/drops/[dropId]/reset` clears orders and audit rows in **batched deletes** (Aurora DSQL
+   transaction row limit), resets shard counts, and clears naive simulation tables.
 
 ### Dashboard stats
 1. `/drop/[id]/dashboard` Server Component calls `getDropStats`, `getDropBuckets`,
@@ -103,7 +120,8 @@ flowchart TB
 - **Engine:** Amazon Aurora DSQL (distributed PostgreSQL, serializable isolation, optimistic
   concurrency control).
 - **Connectivity:** `@aws/aurora-dsql-node-postgres-connector` `AuroraDSQLPool` with IAM-based auth
-  (`@aws-sdk/dsql-signer`), pooled (`AURORA_DSQL_POOL_MAX`, default 30).
+  (`@aws-sdk/dsql-signer`). Production uses **Vercel OIDC** (`AWS_ROLE_ARN`); local dev uses static
+  IAM keys against a separate cluster.
 - **DDL:** each statement runs in its own transaction (DSQL requirement). Indexes use
   `CREATE INDEX ASYNC`. Schema changes ship as idempotent migrations (duplicate-column tolerant).
 - **Correctness primitive:** the cap is enforced by `UPDATE reservation_buckets SET reserved_count =

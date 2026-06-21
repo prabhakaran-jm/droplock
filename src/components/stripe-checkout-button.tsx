@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
-
-const BUYER_ID_STORAGE_KEY = "droplock-buyer-id";
+import { getOrCreateBuyerId } from "@/lib/buyer-id";
 
 interface StripeCheckoutButtonProps {
   dropId: string;
@@ -11,30 +10,16 @@ interface StripeCheckoutButtonProps {
   disabled?: boolean;
 }
 
-function getOrCreateBuyerId(): string {
-  const existing = localStorage.getItem(BUYER_ID_STORAGE_KEY);
-  if (existing) return existing;
-
-  const buyerId = crypto.randomUUID();
-  localStorage.setItem(BUYER_ID_STORAGE_KEY, buyerId);
-  return buyerId;
-}
-
 export function StripeCheckoutButton({
   dropId,
   price,
   disabled = false,
 }: StripeCheckoutButtonProps) {
-  const [buyerId, setBuyerId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    setBuyerId(getOrCreateBuyerId());
-  }, []);
-
   async function handleCheckout() {
-    if (!buyerId) return;
+    const buyerId = getOrCreateBuyerId();
 
     setIsLoading(true);
     setError(null);
@@ -70,7 +55,7 @@ export function StripeCheckoutButton({
       <Button
         variant="secondary"
         onClick={handleCheckout}
-        disabled={disabled || isLoading || !buyerId}
+        disabled={disabled || isLoading}
         className="w-full sm:w-auto"
       >
         {isLoading

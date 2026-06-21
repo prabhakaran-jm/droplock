@@ -24,19 +24,14 @@ export function useAnimatedCount(
   const [isComplete, setIsComplete] = useState(!active);
 
   useEffect(() => {
-    if (!active) {
-      setValue(target);
-      setIsComplete(true);
-      return;
-    }
+    if (!active) return;
 
-    setValue(0);
-    setIsComplete(false);
-
-    let start: number | null = null;
     let frame = 0;
+    let start: number | null = null;
+    let cancelled = false;
 
     const tick = (timestamp: number) => {
+      if (cancelled) return;
       if (start === null) start = timestamp;
       const progress = Math.min((timestamp - start) / duration, 1);
       setValue(Math.round(easeOutCubic(progress) * target));
@@ -49,9 +44,22 @@ export function useAnimatedCount(
       }
     };
 
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      if (cancelled) return;
+      setValue(0);
+      setIsComplete(false);
+      frame = requestAnimationFrame(tick);
+    });
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+    };
   }, [target, duration, active, resetKey]);
+
+  if (!active) {
+    return { value: target, isComplete: true };
+  }
 
   return { value, isComplete };
 }

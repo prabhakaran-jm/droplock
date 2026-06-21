@@ -8,6 +8,7 @@ const SUCCESS_MESSAGE =
   "Test payment complete — inventory reserved globally via Aurora DSQL";
 const SOLD_OUT_MESSAGE = "Sold out — global inventory cap reached";
 const LIMIT_MESSAGE = "Purchase limit reached — one per buyer for this drop";
+const CANCEL_MESSAGE = "Stripe checkout canceled — no reservation was made.";
 
 interface StripeCheckoutReturnProps {
   dropId: string;
@@ -27,17 +28,18 @@ export function StripeCheckoutReturn({
   const [orderId, setOrderId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
+  const stripeState = searchParams.get("stripe");
+  const sessionId = searchParams.get("session_id");
+  const isCancel = stripeState === "cancel";
+
   useEffect(() => {
-    const stripeState = searchParams.get("stripe");
-    const sessionId = searchParams.get("session_id");
-
-    if (stripeState === "cancel") {
-      setMessage("Stripe checkout canceled — no reservation was made.");
+    if (isCancel) {
       router.replace(`/drop/${dropId}`, { scroll: false });
-      return;
     }
+  }, [dropId, isCancel, router]);
 
-    if (stripeState !== "success" || !sessionId) return;
+  useEffect(() => {
+    if (isCancel || stripeState !== "success" || !sessionId) return;
     if (fulfilledSessionRef.current === sessionId) return;
 
     fulfilledSessionRef.current = sessionId;
@@ -76,13 +78,15 @@ export function StripeCheckoutReturn({
         router.replace(`/drop/${dropId}`, { scroll: false });
       }
     })();
-  }, [dropId, onComplete, onSoldOut, router, searchParams]);
+  }, [dropId, isCancel, onComplete, onSoldOut, router, sessionId, stripeState]);
 
-  if (!message && !isLoading) return null;
+  const displayMessage = isCancel ? CANCEL_MESSAGE : message;
 
-  const isSuccess = message === SUCCESS_MESSAGE;
+  if (!displayMessage && !isLoading) return null;
+
+  const isSuccess = displayMessage === SUCCESS_MESSAGE;
   const isWarning =
-    message === SOLD_OUT_MESSAGE || message === LIMIT_MESSAGE;
+    displayMessage === SOLD_OUT_MESSAGE || displayMessage === LIMIT_MESSAGE;
 
   return (
     <div
@@ -102,7 +106,7 @@ export function StripeCheckoutReturn({
           </span>
         )}
       </div>
-      {message && (
+      {displayMessage && (
         <p
           className={`mt-2 text-sm ${
             isSuccess
@@ -112,7 +116,7 @@ export function StripeCheckoutReturn({
                 : "text-muted-foreground"
           }`}
         >
-          {message}
+          {displayMessage}
         </p>
       )}
       {orderId && (

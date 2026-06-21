@@ -3,8 +3,8 @@
 ## Project
 
 - **DevPost project name:** `DropLock: Global No-Oversell Drop Engine`
-- **Elevator pitch (≤ 200 chars):** `DropLock runs limited global drops - tickets, game items, sneakers, merch - without overselling. Aurora DSQL enforces one strongly consistent inventory cap, even under flash-sale concurrency, deployed on Vercel.`
-- **Track:** Million-scale global app (Track 3)
+- **Elevator pitch (≤ 200 chars):** `Global scarcity engine for game drops, ticket presales & fan events — Aurora DSQL enforces one worldwide inventory cap under flash-sale concurrency. Vercel + OIDC in prod.`
+- **Track:** Million-scale global app (Track 3) — infrastructure for **global entertainment scarcity** (game items, tickets, fan events); demo skin is a limited merch drop.
 - **AWS Database used:** Amazon **Aurora DSQL**
 
 ## Links
@@ -44,15 +44,17 @@ Set in Vercel → Settings → Environment Variables (never commit). Details in
 | `AURORA_DSQL_DATABASE` | no | default `postgres` |
 | `AURORA_DSQL_PORT` | no | default `5432` |
 | `AURORA_DSQL_POOL_MAX` | no | default `30` |
+| `STRIPE_CHECKOUT_ENABLED` | no | `true` to show demo Stripe Checkout on seeded drop |
+| `STRIPE_SECRET_KEY` | no | Stripe **test** secret key (`sk_test_…`); no webhooks |
 
 Production auth: [`src/lib/aws-credentials.ts`](src/lib/aws-credentials.ts) uses
 `@vercel/oidc-aws-credentials-provider` when `AWS_ROLE_ARN` is set.
 
 ## Demo video outline (≤ 3 min)
 
-1. **Problem (0:00–0:30)** — flash-sale oversell; who it hurts.
-2. **Product (0:30–1:00)** — create a drop, Buy Now, idempotent + per-buyer cap.
-3. **Proof (1:00–2:00)** — dashboard → run 500-buyer comparison → naive **FAILED** (oversold) vs
+1. **Problem (0:00–0:30)** — flash-sale oversell at global scale (gaming, ticketing, fan events).
+2. **Product (0:30–1:00)** — live drop, Buy Now, optional Stripe test checkout, idempotent + per-buyer cap.
+3. **Proof (1:00–2:00)** — dashboard → animated 500-buyer comparison → naive **FAILED** (oversold) vs
    DropLock **PASSED** (oversold 0).
 4. **Stack (2:00–2:40)** — Aurora DSQL serializable isolation + conditional update + sharding; stateless
    Vercel deploy; show the DSQL console.

@@ -31,7 +31,7 @@ proves it live with a side-by-side comparison against a naive inventory counter.
 
 <p align="center">
   <a href="https://droplock-one.vercel.app">
-    <img src="docs/droplock-devpost-thumbnail.png" alt="Naive FAILED (21+ oversold) vs DropLock PASSED (0 oversold) on Aurora DSQL" width="720">
+    <img src="docs/droplock-devpost-thumbnail.png" alt="Naive FAILED (oversold) vs DropLock PASSED (0 oversold) on Aurora DSQL" width="720">
   </a>
 </p>
 
@@ -186,11 +186,13 @@ Representative live run (500 concurrent buyers, 100 inventory):
 
 | Engine | Sold | Oversold | Duration |
 |--------|------|----------|----------|
-| Naive | 121 / 100 | **21** | ~8.6 s |
-| DropLock on Aurora DSQL | 100 / 100 | **0** | ~18 s |
+| Naive (production DSQL) | ~105–108 / 100 | **5–8** | ~8–10 s |
+| Naive (local dev) | ~121 / 100 | **~21** | ~8 s |
+| DropLock on Aurora DSQL | 100 / 100 | **0** | ~4–18 s |
 
-Even a careless app on DSQL is safer than most stacks (serializable isolation catches many conflicts),
-but only DropLock's conditional-update design closes the gap to exactly **0** oversold.
+Production naive oversell is lower than local dev because DSQL serializable isolation catches some races
+even without a conditional capacity guard — but only DropLock's conditional-update design closes the
+gap to exactly **0** oversold.
 
 Reproduce concurrency safety locally:
 
@@ -384,6 +386,7 @@ Set in `.env.local` (local) and in Vercel → Settings → Environment Variables
 | `AURORA_DSQL_POOL_MAX` | `30` | Max pool connections. |
 | `AURORA_DSQL_BURST_CONCURRENCY` | 15 (OIDC) / 500 | Per-batch concurrency for burst simulations. |
 | `UV_THREADPOOL_SIZE` | `4` | libuv threadpool size. Raise (e.g. `64`) to avoid `getaddrinfo EBUSY` under burst. |
+| `STRIPE_CHECKOUT_ENABLED` | off | Set `true` + `STRIPE_SECRET_KEY` (`sk_test_…`) for demo Stripe Checkout on seeded drop. |
 
 \* Local only. Production should use **OIDC + `AWS_ROLE_ARN`**, not stored access keys.
 
@@ -392,13 +395,13 @@ Set in `.env.local` (local) and in Vercel → Settings → Environment Variables
 ## Demo flow
 
 1. **Home** (`/`) — scarcity-engine pitch, use cases, how it works.
-2. **Live drop** (`/drop/[id]`) — Buy Now (idempotent, per-buyer capped), flash-sale simulation,
-   reset.
+2. **Live drop** (`/drop/[id]`) — Buy Now (idempotent, per-buyer capped), optional **Stripe test
+   checkout**, flash-sale simulation, reset.
 3. **Integrity dashboard** (`/drop/[id]/dashboard`) — inventory ledger, contention metrics, bucket
-   grid, the **Naive vs DropLock** live comparison, and the global-invariant pass/fail badge.
+   grid, animated **Naive vs DropLock** live comparison, and the global-invariant pass/fail badge.
 
-Suggested demo: open the dashboard → run the 500-buyer comparison → show naive **FAILED** (oversold)
-vs DropLock **PASSED** (oversold 0) → highlight that the cap held under burst.
+Suggested demo: open the dashboard → run the 500-buyer comparison → watch naive count climb past the
+cap (red) while DropLock holds at 100 (green) → show **FAILED** vs **PASSED** (oversold 0).
 
 ---
 
@@ -412,5 +415,6 @@ See [SUBMISSION.md](SUBMISSION.md) for the full H0 submission packet.
 - [x] Demo video — [youtu.be/xohvRogu42Y](https://youtu.be/xohvRogu42Y)
 - [x] Architecture diagram — [docs/architecture.png](docs/architecture.png)
 - [x] AWS Aurora DSQL proof screenshot — [docs/dsql-proof-screenshot.png](docs/dsql-proof-screenshot.png)
+- [ ] Bonus content (optional) — [docs/bonus-content.md](docs/bonus-content.md) (LinkedIn / social copy)
 - [x] AWS Database used: **Aurora DSQL**
 - [x] Track: **Million-scale global app**

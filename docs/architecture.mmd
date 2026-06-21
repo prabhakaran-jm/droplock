@@ -1,27 +1,33 @@
 flowchart TB
     subgraph Client
-        B["Browser / PWA<br/>(buyers, operators)"]
+        B["Browser / PWA<br/>(buyers worldwide)"]
+        ST["Stripe Checkout<br/>(test mode, demo only)"]
     end
 
     subgraph Vercel["Vercel — Next.js 16 (App Router)"]
-        SC["Server Components<br/>drop page · dashboard<br/>(read via repositories)"]
-        RH["Route Handlers<br/>/api/drops/[dropId]/*<br/>purchase · simulate · stats · reset · compare · health"]
+        OIDC["Vercel OIDC → AWS IAM<br/>(production auth)"]
+        SC["Server Components<br/>drop page · dashboard"]
+        RH["Route Handlers<br/>purchase · compare · checkout · stats · reset · health"]
         SA["Server Action<br/>createDropAction"]
     end
 
     subgraph AWS["AWS"]
-        subgraph DSQL["Amazon Aurora DSQL — PostgreSQL, serializable isolation"]
+        subgraph DSQL["Amazon Aurora DSQL — serializable isolation"]
             T1["drops"]
             T2["reservation_buckets<br/>(inventory shards)"]
             T3["orders"]
             T4["purchase_attempts<br/>(audit trail)"]
-            T5["naive_orders +<br/>naive_simulation_* (demo only)"]
+            T5["naive_simulation_*<br/>(honest compare demo)"]
         end
     end
 
     B -->|HTTP| SC
     B -->|fetch JSON| RH
     B -->|form submit| SA
+    B -->|redirect| ST
+    ST -->|success URL| B
+    RH --> OIDC
+    OIDC -->|IAM token| DSQL
     SC -->|SQL read| DSQL
-    RH -->|SQL read/write<br/>transactions + OCC retry| DSQL
-    SA -->|SQL write<br/>createWithBuckets tx| DSQL
+    RH -->|SQL transactions + OCC retry| DSQL
+    SA -->|createWithBuckets tx| DSQL

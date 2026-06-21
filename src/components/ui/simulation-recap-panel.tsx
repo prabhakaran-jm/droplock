@@ -3,17 +3,21 @@ import { Card } from "./card";
 interface SimulationRecapPanelProps {
   buyers: number;
   succeeded: number;
-  failed: number;
-  oversoldUnits: number;
+  soldOut: number;
   conflictRetries: number;
+  conflictExhausted: number;
+  unexpectedErrors: number;
+  oversoldUnits: number;
 }
 
 export function SimulationRecapPanel({
   buyers,
   succeeded,
-  failed,
-  oversoldUnits,
+  soldOut,
   conflictRetries,
+  conflictExhausted,
+  unexpectedErrors,
+  oversoldUnits,
 }: SimulationRecapPanelProps) {
   return (
     <Card className="border-sky-200 bg-sky-50/50">
@@ -28,26 +32,38 @@ export function SimulationRecapPanel({
         <li>
           <span className="font-medium text-zinc-900">
             {succeeded.toLocaleString()} succeeded
-          </span>{" "}
-          (inventory cap)
+          </span>
         </li>
         <li>
           <span className="font-medium text-zinc-900">
-            {failed.toLocaleString()} rejected
+            {soldOut.toLocaleString()} rejected at capacity
           </span>
         </li>
+        <li>
+          <span className="font-medium text-zinc-900">
+            {conflictRetries.toLocaleString()} conflict retries resolved
+          </span>{" "}
+          by the conflict retry mechanism
+        </li>
+        {unexpectedErrors > 0 && (
+          <li>
+            <span className="font-medium text-zinc-900">
+              {unexpectedErrors.toLocaleString()} unexpected errors
+            </span>
+          </li>
+        )}
         <li>
           <span className="font-medium text-zinc-900">
             {oversoldUnits.toLocaleString()} oversold units
           </span>
         </li>
-        <li>
-          <span className="font-medium text-zinc-900">
-            {conflictRetries.toLocaleString()} conflict retries
-          </span>{" "}
-          resolved by the conflict retry mechanism
-        </li>
       </ul>
+      {(conflictExhausted > 0 || unexpectedErrors > 0) && (
+        <p className="mt-4 text-sm text-amber-700">
+          Some simulated buyers exhausted retry attempts during the burst. The
+          inventory invariant still held.
+        </p>
+      )}
     </Card>
   );
 }

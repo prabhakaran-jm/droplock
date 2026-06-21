@@ -3,21 +3,13 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { SimulationRecapPanel } from "@/components/ui/simulation-recap-panel";
-import type { DropStats } from "@/lib/reservation-engine";
+import type { SimulateBurstResult } from "@/lib/reservation-engine";
 
 const BURST_OPTIONS = [
   { count: 25, label: "Simulate 25 buyers" },
   { count: 500, label: "Simulate 500 buyers" },
   { count: 5000, label: "Simulate 5,000 buyers" },
 ] as const;
-
-interface SimulationRecap {
-  buyers: number;
-  succeeded: number;
-  failed: number;
-  oversoldUnits: number;
-  conflictRetries: number;
-}
 
 interface SimulateBuyersButtonProps {
   dropId: string;
@@ -28,7 +20,7 @@ export function SimulateBuyersButton({
   dropId,
   onComplete,
 }: SimulateBuyersButtonProps) {
-  const [recap, setRecap] = useState<SimulationRecap | null>(null);
+  const [recap, setRecap] = useState<SimulateBurstResult | null>(null);
   const [isRunning, setIsRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -44,13 +36,7 @@ export function SimulateBuyersButton({
         body: JSON.stringify({ buyers: count }),
       });
 
-      let data: {
-        buyers?: number;
-        succeeded?: number;
-        failed?: number;
-        stats?: DropStats;
-        error?: string;
-      } = {};
+      let data: Partial<SimulateBurstResult> & { error?: string } = {};
 
       try {
         data = await response.json();
@@ -63,13 +49,7 @@ export function SimulateBuyersButton({
         return;
       }
 
-      setRecap({
-        buyers: data.buyers ?? count,
-        succeeded: data.succeeded ?? 0,
-        failed: data.failed ?? 0,
-        oversoldUnits: data.stats.oversoldUnits,
-        conflictRetries: data.stats.conflictRetries,
-      });
+      setRecap(data as SimulateBurstResult);
       await onComplete?.();
     } catch {
       setError("Unable to run simulation. Please try again.");
@@ -96,13 +76,33 @@ export function SimulateBuyersButton({
         <p className="text-sm text-zinc-600">Running flash-sale burst...</p>
       )}
       {recap && !isRunning && (
-        <SimulationRecapPanel
-          buyers={recap.buyers}
-          succeeded={recap.succeeded}
-          failed={recap.failed}
-          oversoldUnits={recap.oversoldUnits}
-          conflictRetries={recap.conflictRetries}
-        />
+        <>
+          <p className="text-sm text-zinc-600">
+            Simulated {recap.buyers.toLocaleString()} buyers —{" "}
+            {recap.succeeded.toLocaleString()} succeeded,{" "}
+            {recap.soldOut.toLocaleString()} rejected at capacity
+            {recap.limitReached > 0
+              ? `, ${recap.limitReached.toLocaleString()} at buyer limit`
+              : ""}
+            {recap.conflictExhausted > 0
+              ? `, ${recap.conflictExhausted.toLocaleString()} retry exhaustion`
+              : ""}
+            {recap.unexpectedErrors > 0
+              ? `, ${recap.unexpectedErrors.toLocaleString()} unexpected`
+              : ""}
+            {" "}
+            ({recap.durationMs.toLocaleString()} ms)
+          </p>
+          <SimulationRecapPanel
+            buyers={recap.buyers}
+            succeeded={recap.succeeded}
+            soldOut={recap.soldOut}
+            conflictRetries={recap.stats.conflictRetries}
+            conflictExhausted={recap.conflictExhausted}
+            unexpectedErrors={recap.unexpectedErrors}
+            oversoldUnits={recap.stats.oversoldUnits}
+          />
+        </>
       )}
       {error && !isRunning && (
         <p className="text-sm text-red-600">{error}</p>

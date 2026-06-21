@@ -82,6 +82,15 @@ export function isUniqueViolation(error: unknown): boolean {
   return (error as Error & { code?: string }).code === "23505";
 }
 
+export function isConflictExhaustedError(error: unknown): boolean {
+  if (error instanceof OccConflictError) return true;
+  if (isOccConflict(error)) return true;
+  if (error instanceof Error) {
+    return error.message.toLowerCase().includes("maximum occ retries");
+  }
+  return false;
+}
+
 export class OccConflictError extends Error {
   constructor(message = "Optimistic concurrency conflict") {
     super(message);
@@ -415,7 +424,9 @@ export interface SimulateBurstResult {
   succeeded: number;
   failed: number;
   soldOut: number;
-  errors: number;
+  limitReached: number;
+  conflictExhausted: number;
+  unexpectedErrors: number;
   durationMs: number;
   stats: DropStats;
 }
@@ -434,12 +445,17 @@ export async function simulateBurst(
 
   let succeeded = 0;
   let soldOut = 0;
-  let errors = 0;
   let limitReached = 0;
+  let conflictExhausted = 0;
+  let unexpectedErrors = 0;
 
   for (const result of results) {
     if (result.status === "rejected") {
-      errors++;
+      if (isConflictExhaustedError(result.reason)) {
+        conflictExhausted++;
+      } else {
+        unexpectedErrors++;
+      }
       continue;
     }
 
@@ -461,9 +477,11 @@ export async function simulateBurst(
   return {
     buyers,
     succeeded,
-    failed: soldOut + errors + limitReached,
+    failed: soldOut + limitReached + conflictExhausted + unexpectedErrors,
     soldOut,
-    errors,
+    limitReached,
+    conflictExhausted,
+    unexpectedErrors,
     durationMs: Date.now() - start,
     stats,
   };

@@ -25,7 +25,7 @@ proves it live with a side-by-side comparison against a naive inventory counter.
 | | |
 |---|---|
 | **Live app** | [droplock-one.vercel.app](https://droplock-one.vercel.app) |
-| **Demo video** | [youtu.be/xohvRogu42Y](https://youtu.be/xohvRogu42Y) |
+| **Demo video** | [https://youtu.be/Bu0fhHjV7yk](https://youtu.be/Bu0fhHjV7yk) |
 | **Submission** | [SUBMISSION.md](SUBMISSION.md) · [DevPost](https://h01.devpost.com/) |
 | **Proof** | Dashboard → **Run 500-buyer comparison** → Naive **FAILED** vs DropLock **PASSED** (0 oversold) |
 

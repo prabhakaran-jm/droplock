@@ -97,6 +97,24 @@ export function CreateDropForm() {
           </div>
         </div>
 
+        <div>
+          <label
+            htmlFor="purchaseLimit"
+            className="block text-sm font-medium text-zinc-700"
+          >
+            Purchase limit per buyer
+          </label>
+          <input
+            id="purchaseLimit"
+            name="purchaseLimit"
+            type="number"
+            min={1}
+            required
+            defaultValue={1}
+            className="mt-1.5 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900"
+          />
+        </div>
+
         {error && (
           <p className="text-sm text-red-600">{error}</p>
         )}

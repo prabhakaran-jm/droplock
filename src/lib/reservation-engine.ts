@@ -14,11 +14,17 @@ export interface DropStats {
   conflictRetries: number;
 }
 
+export interface ReservationOptions {
+  idempotencyKey?: string | null;
+  buyerId?: string | null;
+}
+
 export interface PurchaseSuccess {
   soldOut: false;
   orderId: string;
   bucketId: string;
   occRetries: number;
+  idempotentReplay?: boolean;
 }
 
 export interface PurchaseSoldOut {
@@ -26,13 +32,26 @@ export interface PurchaseSoldOut {
   occRetries: number;
 }
 
-export type PurchaseOutcome = PurchaseSuccess | PurchaseSoldOut;
+export interface PurchaseLimitReached {
+  limitReached: true;
+  occRetries: number;
+}
+
+export type PurchaseOutcome =
+  | PurchaseSuccess
+  | PurchaseSoldOut
+  | PurchaseLimitReached;
 
 interface BucketRow {
   id: string;
   bucket_number: number;
   capacity: number;
   reserved_count: number;
+}
+
+interface ExistingOrderRow {
+  id: string;
+  bucket_id: string;
 }
 
 function sleep(ms: number): Promise<void> {
@@ -58,6 +77,11 @@ export function isOccConflict(error: unknown): boolean {
   );
 }
 
+export function isUniqueViolation(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  return (error as Error & { code?: string }).code === "23505";
+}
+
 export class OccConflictError extends Error {
   constructor(message = "Optimistic concurrency conflict") {
     super(message);
@@ -65,18 +89,129 @@ export class OccConflictError extends Error {
   }
 }
 
+export class DropNotFoundError extends Error {
+  constructor(dropId: string) {
+    super(`Drop not found: ${dropId}`);
+    this.name = "DropNotFoundError";
+  }
+}
+
+async function fetchOrderByIdempotencyKeyFromDb(
+  dropId: string,
+  idempotencyKey: string,
+): Promise<ExistingOrderRow | null> {
+  const result = await query<ExistingOrderRow>(
+    `SELECT id, bucket_id
+     FROM orders
+     WHERE drop_id = $1 AND idempotency_key = $2 AND status = 'confirmed'
+     LIMIT 1`,
+    [dropId, idempotencyKey],
+  );
+
+  return result.rows[0] ?? null;
+}
+
+async function fetchOrderByIdempotencyKey(
+  client: PoolClient,
+  dropId: string,
+  idempotencyKey: string,
+): Promise<ExistingOrderRow | null> {
+  const result = await client.query<ExistingOrderRow>(
+    `SELECT id, bucket_id
+     FROM orders
+     WHERE drop_id = $1 AND idempotency_key = $2 AND status = 'confirmed'
+     LIMIT 1`,
+    [dropId, idempotencyKey],
+  );
+
+  return result.rows[0] ?? null;
+}
+
+async function insertPurchaseAttempt(
+  client: PoolClient,
+  params: {
+    dropId: string;
+    outcome: string;
+    failureReason: string | null;
+    occRetries: number;
+    idempotencyKey: string | null;
+    buyerId: string | null;
+  },
+): Promise<void> {
+  await client.query(
+    `INSERT INTO purchase_attempts (
+       drop_id, outcome, failure_reason, occ_retries, idempotency_key, buyer_id
+     )
+     VALUES ($1, $2, $3, $4, $5, $6)`,
+    [
+      params.dropId,
+      params.outcome,
+      params.failureReason,
+      params.occRetries,
+      params.idempotencyKey,
+      params.buyerId,
+    ],
+  );
+}
+
 async function executeReservation(
   client: PoolClient,
   dropId: string,
   occRetries: number,
+  options: ReservationOptions,
 ): Promise<PurchaseOutcome> {
-  const dropResult = await client.query<{ id: string }>(
-    `SELECT id FROM drops WHERE id = $1`,
+  const { idempotencyKey = null, buyerId = null } = options;
+
+  const dropResult = await client.query<{ id: string; purchase_limit_per_buyer: number | null }>(
+    `SELECT id, purchase_limit_per_buyer
+     FROM drops
+     WHERE id = $1`,
     [dropId],
   );
 
   if (dropResult.rowCount === 0) {
     throw new DropNotFoundError(dropId);
+  }
+
+  const purchaseLimitPerBuyer = dropResult.rows[0].purchase_limit_per_buyer ?? 1;
+
+  if (idempotencyKey) {
+    const existing = await fetchOrderByIdempotencyKey(
+      client,
+      dropId,
+      idempotencyKey,
+    );
+    if (existing) {
+      return {
+        soldOut: false,
+        orderId: existing.id,
+        bucketId: existing.bucket_id,
+        occRetries,
+        idempotentReplay: true,
+      };
+    }
+  }
+
+  if (buyerId) {
+    const buyerCountResult = await client.query<{ count: number }>(
+      `SELECT COUNT(*)::int AS count
+       FROM orders
+       WHERE drop_id = $1 AND buyer_id = $2 AND status = 'confirmed'`,
+      [dropId, buyerId],
+    );
+    const buyerOrderCount = buyerCountResult.rows[0]?.count ?? 0;
+
+    if (buyerOrderCount >= purchaseLimitPerBuyer) {
+      await insertPurchaseAttempt(client, {
+        dropId,
+        outcome: "failed",
+        failureReason: "limit_reached",
+        occRetries,
+        idempotencyKey,
+        buyerId,
+      });
+      return { limitReached: true, occRetries };
+    }
   }
 
   const bucketResult = await client.query<BucketRow>(
@@ -91,11 +226,14 @@ async function executeReservation(
   const bucket = bucketResult.rows[0];
 
   if (!bucket) {
-    await client.query(
-      `INSERT INTO purchase_attempts (drop_id, outcome, failure_reason, occ_retries)
-       VALUES ($1, 'failed', 'sold_out', $2)`,
-      [dropId, occRetries],
-    );
+    await insertPurchaseAttempt(client, {
+      dropId,
+      outcome: "failed",
+      failureReason: "sold_out",
+      occRetries,
+      idempotencyKey,
+      buyerId,
+    });
     return { soldOut: true, occRetries };
   }
 
@@ -112,17 +250,20 @@ async function executeReservation(
   }
 
   const orderResult = await client.query<{ id: string }>(
-    `INSERT INTO orders (drop_id, bucket_id, status)
-     VALUES ($1, $2, 'confirmed')
+    `INSERT INTO orders (drop_id, bucket_id, status, idempotency_key, buyer_id)
+     VALUES ($1, $2, 'confirmed', $3, $4)
      RETURNING id`,
-    [dropId, bucket.id],
+    [dropId, bucket.id, idempotencyKey, buyerId],
   );
 
-  await client.query(
-    `INSERT INTO purchase_attempts (drop_id, outcome, failure_reason, occ_retries)
-     VALUES ($1, 'success', NULL, $2)`,
-    [dropId, occRetries],
-  );
+  await insertPurchaseAttempt(client, {
+    dropId,
+    outcome: "success",
+    failureReason: null,
+    occRetries,
+    idempotencyKey,
+    buyerId,
+  });
 
   return {
     soldOut: false,
@@ -132,15 +273,9 @@ async function executeReservation(
   };
 }
 
-export class DropNotFoundError extends Error {
-  constructor(dropId: string) {
-    super(`Drop not found: ${dropId}`);
-    this.name = "DropNotFoundError";
-  }
-}
-
 export async function attemptReservation(
   dropId: string,
+  options: ReservationOptions = {},
 ): Promise<PurchaseOutcome> {
   let occRetries = 0;
 
@@ -155,11 +290,30 @@ export async function attemptReservation(
 
     try {
       return await withTransaction((client) =>
-        executeReservation(client, dropId, occRetries),
+        executeReservation(client, dropId, occRetries, options),
       );
     } catch (error) {
       if (error instanceof DropNotFoundError) {
         throw error;
+      }
+
+      if (
+        isUniqueViolation(error) &&
+        options.idempotencyKey
+      ) {
+        const existing = await fetchOrderByIdempotencyKeyFromDb(
+          dropId,
+          options.idempotencyKey,
+        );
+        if (existing) {
+          return {
+            soldOut: false,
+            orderId: existing.id,
+            bucketId: existing.bucket_id,
+            occRetries,
+            idempotentReplay: true,
+          };
+        }
       }
 
       if (error instanceof OccConflictError || isOccConflict(error)) {
@@ -273,12 +427,15 @@ export async function simulateBurst(
   const start = Date.now();
 
   const results = await Promise.allSettled(
-    Array.from({ length: buyers }, () => attemptReservation(dropId)),
+    Array.from({ length: buyers }, (_, index) =>
+      attemptReservation(dropId, { buyerId: `sim-buyer-${index}` }),
+    ),
   );
 
   let succeeded = 0;
   let soldOut = 0;
   let errors = 0;
+  let limitReached = 0;
 
   for (const result of results) {
     if (result.status === "rejected") {
@@ -286,7 +443,10 @@ export async function simulateBurst(
       continue;
     }
 
-    if (result.value.soldOut) {
+    const outcome = result.value;
+    if ("limitReached" in outcome && outcome.limitReached) {
+      limitReached++;
+    } else if ("soldOut" in outcome && outcome.soldOut) {
       soldOut++;
     } else {
       succeeded++;
@@ -301,7 +461,7 @@ export async function simulateBurst(
   return {
     buyers,
     succeeded,
-    failed: soldOut + errors,
+    failed: soldOut + errors + limitReached,
     soldOut,
     errors,
     durationMs: Date.now() - start,

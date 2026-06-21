@@ -93,23 +93,28 @@ export async function initializeSchema(): Promise<void> {
     await query(statement);
   }
 
-  for (const statement of INDEX_STATEMENTS) {
-    await query(statement);
-  }
-
   for (const statement of MIGRATION_STATEMENTS) {
     try {
       await query(statement);
     } catch (error) {
-      const pgError = error as { code?: string; message?: string };
-      const duplicateColumn =
-        pgError.code === "42701" ||
-        pgError.message?.toLowerCase().includes("already exists");
-      if (!duplicateColumn) {
+      if (!isDuplicateSchemaError(error)) {
         throw error;
       }
     }
   }
+
+  for (const statement of INDEX_STATEMENTS) {
+    await query(statement);
+  }
+}
+
+function isDuplicateSchemaError(error: unknown): boolean {
+  const pgError = error as { code?: string; message?: string };
+  return (
+    pgError.code === "42701" ||
+    pgError.code === "42P07" ||
+    pgError.message?.toLowerCase().includes("already exists") === true
+  );
 }
 
 export async function closePool(): Promise<void> {

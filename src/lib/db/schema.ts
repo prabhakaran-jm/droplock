@@ -9,6 +9,7 @@ export const SCHEMA_STATEMENTS = [
     description TEXT NOT NULL,
     price NUMERIC(10, 2) NOT NULL,
     total_inventory INTEGER NOT NULL CHECK (total_inventory > 0),
+    purchase_limit_per_buyer INTEGER NOT NULL DEFAULT 1,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
   )`,
   `CREATE TABLE IF NOT EXISTS reservation_buckets (
@@ -25,6 +26,8 @@ export const SCHEMA_STATEMENTS = [
     drop_id UUID NOT NULL,
     bucket_id UUID NOT NULL,
     status VARCHAR(50) NOT NULL,
+    idempotency_key UUID,
+    buyer_id TEXT,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
   )`,
   `CREATE TABLE IF NOT EXISTS purchase_attempts (
@@ -33,13 +36,20 @@ export const SCHEMA_STATEMENTS = [
     outcome VARCHAR(50) NOT NULL,
     failure_reason TEXT,
     occ_retries INTEGER NOT NULL DEFAULT 0,
+    idempotency_key UUID,
+    buyer_id TEXT,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
   )`,
 ] as const;
 
-/** Idempotent migrations for databases initialized before occ_retries existed. */
+/** Idempotent migrations for databases initialized before newer columns existed. */
 export const MIGRATION_STATEMENTS = [
   `ALTER TABLE purchase_attempts ADD COLUMN occ_retries INTEGER`,
+  `ALTER TABLE orders ADD COLUMN idempotency_key UUID`,
+  `ALTER TABLE orders ADD COLUMN buyer_id TEXT`,
+  `ALTER TABLE purchase_attempts ADD COLUMN idempotency_key UUID`,
+  `ALTER TABLE purchase_attempts ADD COLUMN buyer_id TEXT`,
+  `ALTER TABLE drops ADD COLUMN purchase_limit_per_buyer INTEGER`,
 ] as const;
 
 export const INDEX_STATEMENTS = [
@@ -47,4 +57,6 @@ export const INDEX_STATEMENTS = [
   "CREATE INDEX ASYNC IF NOT EXISTS idx_orders_drop_id ON orders (drop_id)",
   "CREATE INDEX ASYNC IF NOT EXISTS idx_orders_bucket_id ON orders (bucket_id)",
   "CREATE INDEX ASYNC IF NOT EXISTS idx_purchase_attempts_drop_id ON purchase_attempts (drop_id)",
+  "CREATE INDEX ASYNC IF NOT EXISTS idx_orders_drop_buyer ON orders (drop_id, buyer_id)",
+  "CREATE UNIQUE INDEX ASYNC IF NOT EXISTS idx_orders_drop_idempotency ON orders (drop_id, idempotency_key)",
 ] as const;

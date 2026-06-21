@@ -13,8 +13,19 @@ export async function createDropAction(formData: FormData): Promise<{ id: string
   const description = (formData.get("description") as string)?.trim();
   const inventory = Number(formData.get("inventory"));
   const price = Number(formData.get("price"));
+  const purchaseLimit = Number(formData.get("purchaseLimit"));
 
-  if (!name || !description || !inventory || inventory < 1 || !price || price < 0) {
+  if (
+    !name ||
+    !description ||
+    !inventory ||
+    inventory < 1 ||
+    !price ||
+    price < 0 ||
+    !purchaseLimit ||
+    purchaseLimit < 1 ||
+    !Number.isInteger(purchaseLimit)
+  ) {
     throw new Error("Invalid drop configuration");
   }
 
@@ -23,6 +34,7 @@ export async function createDropAction(formData: FormData): Promise<{ id: string
     description,
     price,
     totalInventory: inventory,
+    purchaseLimitPerBuyer: purchaseLimit,
   });
 
   revalidateDropPaths(drop.id);

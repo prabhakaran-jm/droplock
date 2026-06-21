@@ -4,6 +4,7 @@ export interface DropRecord {
   description: string;
   price: number;
   totalInventory: number;
+  purchaseLimitPerBuyer: number;
   createdAt: Date;
 }
 
@@ -21,6 +22,8 @@ export interface OrderRecord {
   dropId: string;
   bucketId: string;
   status: string;
+  idempotencyKey: string | null;
+  buyerId: string | null;
   createdAt: Date;
 }
 
@@ -29,6 +32,8 @@ export interface PurchaseAttemptRecord {
   dropId: string;
   outcome: string;
   failureReason: string | null;
+  idempotencyKey: string | null;
+  buyerId: string | null;
   createdAt: Date;
 }
 
@@ -37,6 +42,7 @@ export interface CreateDropInput {
   description: string;
   price: number;
   totalInventory: number;
+  purchaseLimitPerBuyer?: number;
 }
 
 export interface CreateBucketInput {
@@ -50,10 +56,14 @@ export interface CreateOrderInput {
   dropId: string;
   bucketId: string;
   status: string;
+  idempotencyKey?: string | null;
+  buyerId?: string | null;
 }
 
 export interface CreatePurchaseAttemptInput {
   dropId: string;
   outcome: string;
   failureReason?: string | null;
+  idempotencyKey?: string | null;
+  buyerId?: string | null;
 }

@@ -1,16 +1,27 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 
 const SUCCESS_MESSAGE = "Purchase confirmed — inventory reserved globally";
 const SOLD_OUT_MESSAGE = "Sold out — global inventory cap reached";
+const LIMIT_MESSAGE = "Purchase limit reached — one per buyer for this drop";
+const BUYER_ID_STORAGE_KEY = "droplock-buyer-id";
 
 interface PurchaseButtonProps {
   dropId: string;
   soldOut?: boolean;
   onSuccess?: () => void | Promise<void>;
   onSoldOut?: () => void;
+}
+
+function getOrCreateBuyerId(): string {
+  const existing = localStorage.getItem(BUYER_ID_STORAGE_KEY);
+  if (existing) return existing;
+
+  const buyerId = crypto.randomUUID();
+  localStorage.setItem(BUYER_ID_STORAGE_KEY, buyerId);
+  return buyerId;
 }
 
 export function PurchaseButton({
@@ -22,16 +33,33 @@ export function PurchaseButton({
   const [message, setMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isSoldOut, setIsSoldOut] = useState(soldOut);
+  const [isLimitReached, setIsLimitReached] = useState(false);
+  const [buyerId, setBuyerId] = useState<string | null>(null);
+  const idempotencyKeyRef = useRef<string | null>(null);
 
-  const disabled = isLoading || isSoldOut;
+  useEffect(() => {
+    setBuyerId(getOrCreateBuyerId());
+  }, []);
+
+  const disabled = isLoading || isSoldOut || isLimitReached;
 
   async function handlePurchase() {
+    if (!buyerId) return;
+
+    if (!idempotencyKeyRef.current) {
+      idempotencyKeyRef.current = crypto.randomUUID();
+    }
+
     setIsLoading(true);
     setMessage(null);
 
     try {
       const response = await fetch(`/api/drops/${dropId}/purchase`, {
         method: "POST",
+        headers: {
+          "Idempotency-Key": idempotencyKeyRef.current,
+          "X-Buyer-Id": buyerId,
+        },
       });
 
       let data: { message?: string } = {};
@@ -41,7 +69,7 @@ export function PurchaseButton({
         // Response may have no JSON body.
       }
 
-      if (response.status === 201) {
+      if (response.status === 201 || response.status === 200) {
         setMessage(SUCCESS_MESSAGE);
         await onSuccess?.();
         return;
@@ -54,17 +82,27 @@ export function PurchaseButton({
         return;
       }
 
+      if (response.status === 429) {
+        setIsLimitReached(true);
+        setMessage(LIMIT_MESSAGE);
+        return;
+      }
+
       setMessage(data.message ?? "Purchase failed. Please try again.");
     } catch {
       setMessage("Unable to complete reservation. Please try again.");
     } finally {
+      idempotencyKeyRef.current = null;
       setIsLoading(false);
     }
   }
 
   const isSuccess = message === SUCCESS_MESSAGE;
   const isError =
-    message !== null && message !== SUCCESS_MESSAGE && message !== SOLD_OUT_MESSAGE;
+    message !== null &&
+    message !== SUCCESS_MESSAGE &&
+    message !== SOLD_OUT_MESSAGE &&
+    message !== LIMIT_MESSAGE;
 
   return (
     <div className="space-y-3">

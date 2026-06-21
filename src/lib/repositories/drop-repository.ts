@@ -8,8 +8,11 @@ interface DropRow {
   description: string;
   price: string;
   total_inventory: number;
+  purchase_limit_per_buyer: number | null;
   created_at: Date;
 }
+
+const DROP_SELECT = `id, name, description, price, total_inventory, purchase_limit_per_buyer, created_at`;
 
 function mapDrop(row: DropRow): DropRecord {
   return {
@@ -18,17 +21,25 @@ function mapDrop(row: DropRow): DropRecord {
     description: row.description,
     price: Number(row.price),
     totalInventory: row.total_inventory,
+    purchaseLimitPerBuyer: row.purchase_limit_per_buyer ?? 1,
     createdAt: row.created_at,
   };
 }
 
 export class DropRepository {
   async create(input: CreateDropInput): Promise<DropRecord> {
+    const purchaseLimitPerBuyer = input.purchaseLimitPerBuyer ?? 1;
     const result = await query<DropRow>(
-      `INSERT INTO drops (name, description, price, total_inventory)
-       VALUES ($1, $2, $3, $4)
-       RETURNING id, name, description, price, total_inventory, created_at`,
-      [input.name, input.description, input.price, input.totalInventory],
+      `INSERT INTO drops (name, description, price, total_inventory, purchase_limit_per_buyer)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING ${DROP_SELECT}`,
+      [
+        input.name,
+        input.description,
+        input.price,
+        input.totalInventory,
+        purchaseLimitPerBuyer,
+      ],
     );
 
     return mapDrop(result.rows[0]);
@@ -36,7 +47,7 @@ export class DropRepository {
 
   async findById(id: string): Promise<DropRecord | null> {
     const result = await query<DropRow>(
-      `SELECT id, name, description, price, total_inventory, created_at
+      `SELECT ${DROP_SELECT}
        FROM drops
        WHERE id = $1`,
       [id],
@@ -48,7 +59,7 @@ export class DropRepository {
 
   async findAll(): Promise<DropRecord[]> {
     const result = await query<DropRow>(
-      `SELECT id, name, description, price, total_inventory, created_at
+      `SELECT ${DROP_SELECT}
        FROM drops
        ORDER BY created_at DESC`,
     );
@@ -61,13 +72,20 @@ export class DropRepository {
     bucketCount = BUCKET_COUNT,
   ): Promise<DropRecord> {
     const capacities = computeBucketCapacities(input.totalInventory, bucketCount);
+    const purchaseLimitPerBuyer = input.purchaseLimitPerBuyer ?? 1;
 
     return withTransaction(async (client) => {
       const dropResult = await client.query<DropRow>(
-        `INSERT INTO drops (name, description, price, total_inventory)
-         VALUES ($1, $2, $3, $4)
-         RETURNING id, name, description, price, total_inventory, created_at`,
-        [input.name, input.description, input.price, input.totalInventory],
+        `INSERT INTO drops (name, description, price, total_inventory, purchase_limit_per_buyer)
+         VALUES ($1, $2, $3, $4, $5)
+         RETURNING ${DROP_SELECT}`,
+        [
+          input.name,
+          input.description,
+          input.price,
+          input.totalInventory,
+          purchaseLimitPerBuyer,
+        ],
       );
 
       const drop = mapDrop(dropResult.rows[0]);

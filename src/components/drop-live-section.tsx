@@ -53,6 +53,7 @@ export function DropLiveSection({
       {stripeCheckoutEnabled && (
         <Suspense fallback={null}>
           <StripeCheckoutReturn
+            key={resetToken}
             dropId={dropId}
             onComplete={refreshStats}
             onSoldOut={handleSoldOut}

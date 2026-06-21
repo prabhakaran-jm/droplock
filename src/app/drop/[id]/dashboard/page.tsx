@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CompareDemoSection } from "@/components/compare-demo-section";
 import { DashboardResetSection } from "@/components/dashboard-reset-section";
 import { Header } from "@/components/header";
 import { ArchitecturePanel } from "@/components/ui/architecture-panel";
@@ -139,6 +140,11 @@ export default async function DashboardPage({
         <section className="mt-8">
           <BucketGrid buckets={metrics.buckets} />
         </section>
+
+        <CompareDemoSection
+          dropId={drop.id}
+          configuredInventory={stats.configuredInventory}
+        />
 
         <section className="mt-8 grid gap-6 lg:grid-cols-2">
           <InvariantProofPanel metrics={metrics} passed={invariantPassed} />

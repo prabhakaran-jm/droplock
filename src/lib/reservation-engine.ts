@@ -434,12 +434,14 @@ export interface SimulateBurstResult {
 export async function simulateBurst(
   dropId: string,
   buyers: number,
+  options?: { buyerIdPrefix?: string },
 ): Promise<SimulateBurstResult> {
+  const buyerIdPrefix = options?.buyerIdPrefix ?? "sim-buyer";
   const start = Date.now();
 
   const results = await Promise.allSettled(
     Array.from({ length: buyers }, (_, index) =>
-      attemptReservation(dropId, { buyerId: `sim-buyer-${index}` }),
+      attemptReservation(dropId, { buyerId: `${buyerIdPrefix}-${index}` }),
     ),
   );
 

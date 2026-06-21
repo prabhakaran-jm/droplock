@@ -1,5 +1,7 @@
 import { AuroraDSQLPool } from "@aws/aurora-dsql-node-postgres-connector";
+import { attachDatabasePool } from "@vercel/functions";
 import type { PoolClient, QueryResult, QueryResultRow } from "pg";
+import { resolveAwsCredentialsProvider } from "./aws-credentials";
 import {
   INDEX_STATEMENTS,
   MIGRATION_STATEMENTS,
@@ -19,21 +21,33 @@ const globalForDb = globalThis as unknown as {
 };
 
 function readDbConfig(): DbConfig {
-  const host = process.env.AURORA_DSQL_HOST ?? process.env.DSQL_HOST;
+  const host =
+    process.env.AURORA_DSQL_HOST ??
+    process.env.DSQL_HOST ??
+    process.env.PGHOST;
   if (!host) {
     throw new Error(
-      "Missing Aurora DSQL host. Set AURORA_DSQL_HOST or DSQL_HOST.",
+      "Missing Aurora DSQL host. Set AURORA_DSQL_HOST, DSQL_HOST, or PGHOST.",
     );
   }
 
   return {
     host,
-    user: process.env.AURORA_DSQL_USER ?? process.env.DSQL_USER ?? "admin",
-    database: process.env.AURORA_DSQL_DATABASE ?? process.env.DSQL_DATABASE,
+    user:
+      process.env.AURORA_DSQL_USER ??
+      process.env.DSQL_USER ??
+      process.env.PGUSER ??
+      "admin",
+    database:
+      process.env.AURORA_DSQL_DATABASE ??
+      process.env.DSQL_DATABASE ??
+      process.env.PGDATABASE,
     region: process.env.AURORA_DSQL_REGION ?? process.env.AWS_REGION,
     port: process.env.AURORA_DSQL_PORT
       ? Number(process.env.AURORA_DSQL_PORT)
-      : undefined,
+      : process.env.PGPORT
+        ? Number(process.env.PGPORT)
+        : undefined,
   };
 }
 
@@ -44,16 +58,24 @@ export function getDbConfig(): DbConfig {
 export function getPool(): AuroraDSQLPool {
   if (!globalForDb.auroraPool) {
     const config = readDbConfig();
+    const customCredentialsProvider = resolveAwsCredentialsProvider();
 
-    globalForDb.auroraPool = new AuroraDSQLPool({
+    const pool = new AuroraDSQLPool({
       host: config.host,
       user: config.user,
       ...(config.database ? { database: config.database } : {}),
       ...(config.region ? { region: config.region } : {}),
       ...(config.port ? { port: config.port } : {}),
+      ...(customCredentialsProvider ? { customCredentialsProvider } : {}),
       max: Number(process.env.AURORA_DSQL_POOL_MAX ?? 30),
       idleTimeoutMillis: 60_000,
     });
+
+    if (process.env.VERCEL) {
+      attachDatabasePool(pool);
+    }
+
+    globalForDb.auroraPool = pool;
   }
 
   return globalForDb.auroraPool;

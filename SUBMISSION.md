@@ -31,20 +31,22 @@
 ## Required environment variables
 
 Set in Vercel → Settings → Environment Variables (never commit). Details in
-[README.md](README.md#environment-variables).
+[README.md](README.md#production-deployment-vercel--oidc).
 
 | Variable | Required | Notes |
 |----------|----------|-------|
-| `AURORA_DSQL_HOST` | yes | DSQL cluster endpoint |
-| `AWS_REGION` | yes | Cluster region |
-| `AWS_ACCESS_KEY_ID` | yes* | Prefer Vercel OIDC IAM role instead |
-| `AWS_SECRET_ACCESS_KEY` | yes* | Prefer Vercel OIDC IAM role instead |
+| `AURORA_DSQL_HOST` | yes | DSQL cluster endpoint (or `PGHOST` from Marketplace) |
+| `AWS_REGION` | yes | Cluster region — pin explicitly in Vercel |
+| `AWS_ROLE_ARN` | yes (prod) | Vercel OIDC IAM role — **no static keys in production** |
+| `AWS_ACCESS_KEY_ID` | local only | Local dev; remove from Vercel when OIDC is configured |
+| `AWS_SECRET_ACCESS_KEY` | local only | Local dev; remove from Vercel when OIDC is configured |
 | `AURORA_DSQL_USER` | no | default `admin` |
 | `AURORA_DSQL_DATABASE` | no | default `postgres` |
 | `AURORA_DSQL_PORT` | no | default `5432` |
 | `AURORA_DSQL_POOL_MAX` | no | default `30` |
 
-\* Use the Vercel Marketplace OIDC integration (no stored keys) where possible.
+Production auth: [`src/lib/aws-credentials.ts`](src/lib/aws-credentials.ts) uses
+`@vercel/oidc-aws-credentials-provider` when `AWS_ROLE_ARN` is set.
 
 ## Demo video outline (≤ 3 min)
 

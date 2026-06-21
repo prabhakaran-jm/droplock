@@ -13,6 +13,7 @@
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![Amazon Aurora DSQL](https://img.shields.io/badge/Amazon-Aurora_DSQL-232F3E?style=flat-square&logo=amazon-aws&logoColor=white)](https://aws.amazon.com/rds/aurora/dsql/)
 [![Vercel](https://img.shields.io/badge/Deployed_on-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)](https://vercel.com/)
+[![Vercel OIDC](https://img.shields.io/badge/Auth-Vercel_OIDC-000000?style=flat-square&logo=vercel&logoColor=white)](https://vercel.com/docs/oidc/aws)
 [![Node.js](https://img.shields.io/badge/Node.js-20+-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 
 DropLock runs high-demand, limited-inventory **drops** — game item launches, ticket presales, sneaker
@@ -45,6 +46,7 @@ proves it live with a side-by-side comparison against a naive inventory counter.
 - [Reservation algorithm](#reservation-algorithm)
 - [Naive vs DropLock proof](#naive-vs-droplock-proof)
 - [Local setup](#local-setup)
+- [Production deployment (Vercel + OIDC)](#production-deployment-vercel--oidc)
 - [Environment variables](#environment-variables)
 - [Demo flow](#demo-flow)
 - [Submission checklist](#submission-checklist)
@@ -77,6 +79,7 @@ DropLock targets **Track 3: Million-scale global app**. The architecture is buil
 global demand:
 
 - **Stateless frontend + API on Vercel** scale horizontally with no in-memory inventory state.
+- **Vercel OIDC → IAM role** authenticates to DSQL without long-lived access keys in production.
 - **Aurora DSQL** is the single, strongly consistent source of truth with independent
   storage/compute scaling and active-active multi-region capability.
 - **Inventory sharding** spreads concurrent writes across rows so the global cap is not a single hot
@@ -199,13 +202,13 @@ npx tsx scripts/test-limit-race.ts   # idempotency + per-buyer limit under concu
 
 ## Local setup
 
-Prerequisites: Node 20+, an Aurora DSQL cluster, AWS credentials with DSQL access.
+Prerequisites: Node 20+, an Aurora DSQL **dev** cluster, AWS credentials with DSQL access.
 
 ```bash
 npm install
-cp .env.local.example .env.local   # then fill in values (see below)
-npm run db:schema                  # create tables + indexes on DSQL
-npm run db:seed                    # seed the demo drop
+cp .env.local.example .env.local   # dev cluster — see Dev vs prod below
+npm run db:schema                  # schema on dev cluster
+npm run db:seed                    # seed demo drop on dev cluster
 npm run dev                        # http://localhost:3000
 ```
 
@@ -216,26 +219,143 @@ npm run build
 npm run start
 ```
 
+### Dev vs prod clusters
+
+DropLock can use **two separate DSQL clusters**:
+
+| | **Local dev** | **Vercel production** |
+|---|---------------|------------------------|
+| **Cluster** | `droplock-dev` (your personal AWS account) | Marketplace cluster (Vercel-linked AWS account) |
+| **Env file** | `.env.local` | Injected on Vercel (`PGHOST`, `AWS_ROLE_ARN`, …) |
+| **Auth** | Static IAM keys | Vercel OIDC → `AWS_ROLE_ARN` |
+| **Scripts** | `npm run db:schema` / `db:seed` | `npm run db:schema:prod` / `db:seed:prod` (one-time) |
+
+**Local (`.env.local`)** — point at your dev cluster:
+
+```env
+AURORA_DSQL_HOST=izt3gtaxd755fnmcwh2evnrcim.dsql.us-east-1.on.aws
+AWS_REGION=us-east-1
+AWS_ACCESS_KEY_ID=...   # IAM user in your personal AWS account
+AWS_SECRET_ACCESS_KEY=...
+```
+
+**Do not set `AWS_ROLE_ARN` in `.env.local`** — OIDC only works on Vercel.
+
+**Production (Vercel)** — keep Marketplace-injected vars only:
+
+- `PGHOST`, `PGUSER`, `PGDATABASE`, `PGPORT`, `AWS_REGION`, `AWS_ROLE_ARN`
+- **Remove** `AURORA_DSQL_HOST` if it points at the dev cluster
+- **Remove** static `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`
+
+**One-time prod seed from your machine** (OIDC does not work locally):
+
+```bash
+cp .env.production.local.example .env.production.local
+# Fill with prod PGHOST + one-time IAM keys from the Vercel-linked AWS account
+# (Sign in via Vercel Integration → AWS console → IAM → create access key)
+npm run db:schema:prod
+npm run db:seed:prod
+```
+
+Then push code, redeploy, and verify `curl https://droplock-one.vercel.app/api/health` → `"auth":"oidc"`.
+
+---
+
+## Production deployment (Vercel + OIDC)
+
+DropLock uses **Vercel OIDC federation** in production — no long-lived `AWS_ACCESS_KEY_ID` /
+`AWS_SECRET_ACCESS_KEY` stored in Vercel. When `AWS_ROLE_ARN` is set, the pool authenticates via
+[`@vercel/oidc-aws-credentials-provider`](https://www.npmjs.com/package/@vercel/oidc-aws-credentials-provider)
+and [`attachDatabasePool`](https://vercel.com/docs/functions/functions-api-reference/vercel-functions-package#attachdatabasepool)
+for serverless-safe connection lifecycle.
+
+### Option A — Vercel Marketplace (recommended)
+
+1. In Vercel → **Integrations** → install [**Amazon Aurora DSQL**](https://vercel.com/marketplace/aws/aws-dsql).
+2. Connect the integration to this project and your DSQL cluster.
+3. Vercel injects `PGHOST`, `AWS_ROLE_ARN`, `AWS_REGION`, and related vars automatically.
+4. **Remove** static `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` from Vercel env vars.
+5. Redeploy.
+
+### Option B — Manual OIDC setup
+
+1. **Enable OIDC** on the Vercel team ([docs](https://vercel.com/docs/oidc)).
+2. In **AWS IAM** → **Identity providers** → add OpenID Connect:
+   - Provider URL: `https://oidc.vercel.com/[TEAM_SLUG]`
+   - Audience: `https://vercel.com/[TEAM_SLUG]`
+3. Create an IAM **role** with a trust policy allowing `sts:AssumeRoleWithWebIdentity` from that
+   provider (scope `sub` to this project + environment).
+4. Attach a permissions policy for DSQL connect, e.g.:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": ["dsql:DbConnect", "dsql:DbConnectAdmin"],
+      "Resource": "*"
+    }
+  ]
+}
+```
+
+5. Set in Vercel → **Environment Variables** (Production + Preview):
+
+| Variable | Value |
+|----------|--------|
+| `AURORA_DSQL_HOST` | DSQL cluster endpoint |
+| `AWS_REGION` | Cluster region (pin explicitly — do not rely on runtime region alone) |
+| `AWS_ROLE_ARN` | IAM role ARN from step 3 |
+
+6. Redeploy. The app picks up OIDC automatically when `AWS_ROLE_ARN` is present.
+
+### Auth mode summary
+
+| Environment | `AWS_ROLE_ARN` | Credentials |
+|-------------|----------------|-------------|
+| **Vercel production** | Set | OIDC → assume IAM role → DSQL IAM token |
+| **Local dev** | Unset | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` or AWS CLI profile |
+
+Implementation: [`src/lib/aws-credentials.ts`](src/lib/aws-credentials.ts) · [`src/lib/db.ts`](src/lib/db.ts)
+
 ---
 
 ## Environment variables
 
-Set these in `.env.local` (local) and in Vercel → Settings → Environment Variables (production).
+Set in `.env.local` (local) and in Vercel → Settings → Environment Variables (production).
 **Never commit credentials.** `.env*` is gitignored.
+
+### Always required
+
+| Variable | Description |
+|----------|-------------|
+| `AURORA_DSQL_HOST` | DSQL cluster endpoint (or use `PGHOST` from Marketplace integration). |
+| `AWS_REGION` | AWS region of the cluster. **Pin this in Vercel** — do not rely on the runtime region alone. |
+
+### Production (Vercel OIDC)
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `AURORA_DSQL_HOST` | yes | DSQL cluster endpoint hostname. |
-| `AWS_REGION` | yes | AWS region of the cluster (also used as `AURORA_DSQL_REGION`). |
-| `AWS_ACCESS_KEY_ID` | yes* | AWS access key for DSQL auth. |
-| `AWS_SECRET_ACCESS_KEY` | yes* | AWS secret key for DSQL auth. |
-| `AURORA_DSQL_USER` | no | DB user (default `admin`). |
-| `AURORA_DSQL_DATABASE` | no | Database name (default `postgres`). |
-| `AURORA_DSQL_PORT` | no | DB port (default `5432`). |
-| `AURORA_DSQL_POOL_MAX` | no | Max pool connections (default `30`). |
+| `AWS_ROLE_ARN` | yes | IAM role ARN for Vercel OIDC federation. When set, static keys are not used. |
 
-\* For production, prefer the Vercel Marketplace OIDC integration (IAM role, no stored keys) over
-static access keys.
+### Local development only
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `AWS_ACCESS_KEY_ID` | yes* | IAM user access key with DSQL connect permissions. |
+| `AWS_SECRET_ACCESS_KEY` | yes* | Matching secret key. Omit both on Vercel when using OIDC. |
+
+### Optional
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `AURORA_DSQL_USER` | `admin` | DB user (`PGUSER` also supported). |
+| `AURORA_DSQL_DATABASE` | `postgres` | Database name (`PGDATABASE` also supported). |
+| `AURORA_DSQL_PORT` | `5432` | DB port (`PGPORT` also supported). |
+| `AURORA_DSQL_POOL_MAX` | `30` | Max pool connections. |
+
+\* Local only. Production should use **OIDC + `AWS_ROLE_ARN`**, not stored access keys.
 
 ---
 

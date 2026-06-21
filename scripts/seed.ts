@@ -1,9 +1,7 @@
-import { config } from "dotenv";
-import { resolve } from "path";
 import { DEMO_DROP } from "../src/lib/constants";
+import { loadScriptEnv } from "./load-env";
 
-config({ path: resolve(process.cwd(), ".env.local") });
-config({ path: resolve(process.cwd(), ".env") });
+loadScriptEnv();
 
 async function main() {
   const { closePool, query } = await import("../src/lib/db");

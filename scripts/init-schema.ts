@@ -1,8 +1,6 @@
-import { config } from "dotenv";
-import { resolve } from "path";
+import { loadScriptEnv } from "./load-env";
 
-config({ path: resolve(process.cwd(), ".env.local") });
-config({ path: resolve(process.cwd(), ".env") });
+loadScriptEnv();
 
 async function main() {
   const { closePool, initializeSchema } = await import("../src/lib/db");

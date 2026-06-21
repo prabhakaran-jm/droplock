@@ -308,3 +308,28 @@ export async function simulateBurst(
     stats,
   };
 }
+
+export async function resetDemoDrop(dropId: string): Promise<DropStats> {
+  const drop = await dropRepository.findById(dropId);
+  if (!drop) {
+    throw new DropNotFoundError(dropId);
+  }
+
+  await withTransaction(async (client) => {
+    await client.query(`DELETE FROM orders WHERE drop_id = $1`, [dropId]);
+    await client.query(`DELETE FROM purchase_attempts WHERE drop_id = $1`, [
+      dropId,
+    ]);
+    await client.query(
+      `UPDATE reservation_buckets SET reserved_count = 0 WHERE drop_id = $1`,
+      [dropId],
+    );
+  });
+
+  const stats = await getDropStats(dropId);
+  if (!stats) {
+    throw new DropNotFoundError(dropId);
+  }
+
+  return stats;
+}

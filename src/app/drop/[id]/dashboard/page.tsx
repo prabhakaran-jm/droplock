@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { DashboardResetSection } from "@/components/dashboard-reset-section";
 import { Header } from "@/components/header";
 import { ArchitecturePanel } from "@/components/ui/architecture-panel";
 import { Badge } from "@/components/ui/badge";
@@ -127,6 +128,8 @@ export default async function DashboardPage({
           <InvariantProofPanel metrics={metrics} passed={invariantPassed} />
           <ArchitecturePanel />
         </section>
+
+        <DashboardResetSection dropId={drop.id} />
 
         <div className="mt-8 flex flex-wrap gap-3">
           <Button href={`/drop/${drop.id}`}>View Live Drop</Button>

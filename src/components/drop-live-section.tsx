@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { PurchaseButton } from "@/components/purchase-button";
+import { ResetDemoButton } from "@/components/reset-demo-button";
 import { SimulateBuyersButton } from "@/components/simulate-buyers-button";
 import { Card, CardTitle, CardValue } from "@/components/ui/card";
 import type { DropStats } from "@/lib/reservation-engine";
@@ -19,12 +20,11 @@ export function DropLiveSection({
 }: DropLiveSectionProps) {
   const [stats, setStats] = useState(initialStats);
   const [soldOut, setSoldOut] = useState(initialStats.remainingInventory === 0);
+  const [resetToken, setResetToken] = useState(0);
 
   function applyStats(nextStats: DropStats) {
     setStats(nextStats);
-    if (nextStats.remainingInventory === 0) {
-      setSoldOut(true);
-    }
+    setSoldOut(nextStats.remainingInventory === 0);
   }
 
   async function refreshStats() {
@@ -33,6 +33,11 @@ export function DropLiveSection({
 
     const nextStats = (await response.json()) as DropStats;
     applyStats(nextStats);
+  }
+
+  async function handleReset(nextStats: DropStats) {
+    applyStats(nextStats);
+    setResetToken((token) => token + 1);
   }
 
   function handleSoldOut() {
@@ -66,6 +71,7 @@ export function DropLiveSection({
         </p>
         <div className="mt-4">
           <PurchaseButton
+            key={resetToken}
             dropId={dropId}
             soldOut={soldOut}
             onSuccess={refreshStats}
@@ -80,9 +86,17 @@ export function DropLiveSection({
           Simulate a flash-sale burst of concurrent purchase attempts.
         </p>
         <div className="mt-4">
-          <SimulateBuyersButton dropId={dropId} onComplete={refreshStats} />
+          <SimulateBuyersButton
+            key={resetToken}
+            dropId={dropId}
+            onComplete={refreshStats}
+          />
         </div>
       </Card>
+
+      <div className="mt-6">
+        <ResetDemoButton dropId={dropId} onReset={handleReset} />
+      </div>
     </>
   );
 }

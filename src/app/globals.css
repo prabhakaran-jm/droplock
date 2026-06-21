@@ -133,3 +133,16 @@ code {
 .animate-ticker {
   animation: ticker 28s linear infinite;
 }
+
+@keyframes count-pop {
+  0%, 100% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.06);
+  }
+}
+
+.animate-count-pop {
+  animation: count-pop 0.45s ease-out;
+}

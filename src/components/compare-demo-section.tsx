@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
+import { CompareRaceCards } from "@/components/compare-race-cards";
 import type { CompareBurstResult } from "@/lib/compare-burst";
 import { DEMO_RESET_EVENT } from "@/lib/constants";
 
@@ -12,6 +13,16 @@ interface CompareDemoSectionProps {
   dropId: string;
   configuredInventory: number;
   isDemoDrop: boolean;
+}
+
+/** Preview targets while DSQL burst runs — reveal replaces with real numbers. */
+function runningPreviewTargets(cap: number) {
+  const overshoot = Math.max(5, Math.min(12, Math.round(cap * 0.08)));
+  return {
+    naiveSold: cap + overshoot,
+    droplockSold: cap,
+    naiveOversold: overshoot,
+  };
 }
 
 export function CompareDemoSection({
@@ -23,12 +34,14 @@ export function CompareDemoSection({
   const [isRunning, setIsRunning] = useState(false);
   const [result, setResult] = useState<CompareBurstResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [revealKey, setRevealKey] = useState(0);
 
   useEffect(() => {
     function clearCompareResults() {
       setResult(null);
       setError(null);
       setIsRunning(false);
+      setRevealKey(0);
     }
 
     window.addEventListener(DEMO_RESET_EVENT, clearCompareResults);
@@ -40,6 +53,7 @@ export function CompareDemoSection({
     setIsRunning(true);
     setResult(null);
     setError(null);
+    setRevealKey((key) => key + 1);
 
     try {
       const response = await fetch(`/api/drops/${dropId}/compare`, {
@@ -62,6 +76,7 @@ export function CompareDemoSection({
       }
 
       setResult(data as CompareBurstResult);
+      setRevealKey((key) => key + 1);
       router.refresh();
     } catch {
       setError("Unable to run comparison. Please try again.");
@@ -71,8 +86,26 @@ export function CompareDemoSection({
   }
 
   const inventory = result?.configuredInventory ?? configuredInventory;
-  const naiveFailed = result ? result.naive.oversoldUnits > 0 : false;
-  const droplockPassed = result ? result.droplock.oversoldUnits === 0 : false;
+  const naiveFailed = result ? result.naive.oversoldUnits > 0 : true;
+  const droplockPassed = result ? result.droplock.oversoldUnits === 0 : true;
+  const preview = runningPreviewTargets(inventory);
+
+  const showRace = isRunning || result !== null;
+  const raceTargets = result
+    ? {
+        naiveSold: result.naive.sold,
+        droplockSold: result.droplock.sold,
+        naiveOversold: result.naive.oversoldUnits,
+        naiveFailed: result.naive.oversoldUnits > 0,
+        droplockPassed: result.droplock.oversoldUnits === 0,
+      }
+    : {
+        naiveSold: preview.naiveSold,
+        droplockSold: preview.droplockSold,
+        naiveOversold: preview.naiveOversold,
+        naiveFailed: true,
+        droplockPassed: true,
+      };
 
   return (
     <section className="mt-8">
@@ -99,142 +132,99 @@ export function CompareDemoSection({
         </p>
       )}
 
-      {isRunning && (
-        <p className="mt-4 text-sm text-muted-foreground">
-          Running naive burst, then resetting and running DropLock safe burst...
-        </p>
-      )}
-
       {error && !isRunning && (
         <p className="mt-4 text-sm text-destructive">{error}</p>
       )}
 
-      {result && !isRunning && (
+      {showRace && (
         <div className="mt-6 space-y-6">
           <Card>
             <h3 className="text-sm font-semibold text-foreground">
               Global Inventory Integrity
             </h3>
-            <div className="mt-4 flex flex-wrap gap-4">
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-muted-foreground">Naive:</span>
-                <Badge variant={naiveFailed ? "error" : "success"}>
-                  {naiveFailed ? "FAILED" : "PASSED"}
-                </Badge>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {isRunning ? (
+                <>
+                  <span className="font-medium text-foreground">
+                    500 concurrent buyers
+                  </span>{" "}
+                  racing on Aurora DSQL — watch naive overshoot the cap while
+                  DropLock holds the line.
+                </>
+              ) : (
+                <>
+                  <span className="font-medium text-foreground">
+                    {result!.buyers.toLocaleString()} concurrent buyers
+                  </span>{" "}
+                  attempted purchase.
+                  {result!.naive.oversoldUnits > 0 ? (
+                    <> The naive system oversold inventory.</>
+                  ) : (
+                    <>
+                      {" "}
+                      The naive system recorded{" "}
+                      {result!.naive.sold.toLocaleString()} sold against a cap of{" "}
+                      {inventory.toLocaleString()}.
+                    </>
+                  )}{" "}
+                  DropLock enforced the configured inventory cap.
+                </>
+              )}
+            </p>
+            {!isRunning && result && (
+              <div className="mt-4 flex flex-wrap gap-4">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-muted-foreground">Naive:</span>
+                  <Badge variant={naiveFailed ? "error" : "success"}>
+                    {naiveFailed ? "FAILED" : "PASSED"}
+                  </Badge>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-muted-foreground">DropLock:</span>
+                  <Badge variant={droplockPassed ? "success" : "error"}>
+                    {droplockPassed ? "PASSED" : "FAILED"}
+                  </Badge>
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-muted-foreground">DropLock:</span>
-                <Badge variant={droplockPassed ? "success" : "error"}>
-                  {droplockPassed ? "PASSED" : "FAILED"}
-                </Badge>
-              </div>
-            </div>
+            )}
           </Card>
 
-          <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
-            <span className="font-medium text-foreground">
-              {result.buyers.toLocaleString()} concurrent buyers
-            </span>{" "}
-            attempted purchase.
-            {result.naive.oversoldUnits > 0 ? (
-              <> The naive system oversold inventory.</>
-            ) : (
-              <> The naive system recorded {result.naive.sold.toLocaleString()} sold against a cap of {inventory.toLocaleString()}.</>
-            )}{" "}
-            DropLock enforced the configured inventory cap.
-          </p>
+          <CompareRaceCards
+            cap={inventory}
+            naiveSold={raceTargets.naiveSold}
+            droplockSold={raceTargets.droplockSold}
+            naiveOversold={raceTargets.naiveOversold}
+            naiveFailed={raceTargets.naiveFailed}
+            droplockPassed={raceTargets.droplockPassed}
+            animationKey={revealKey}
+            animate
+            showBadges={!isRunning}
+            naiveDurationMs={result?.naive.durationMs}
+            droplockDurationMs={result?.droplock.durationMs}
+            conflictRetries={result?.droplock.conflictRetries}
+          />
 
-          <div className="grid gap-6 lg:grid-cols-2">
-            <Card
-              className={
-                naiveFailed
-                  ? "border-destructive/30 ring-1 ring-destructive/10"
-                  : "border-border ring-1 ring-border/50"
-              }
-            >
-              <div className="flex items-center justify-between gap-2">
-                <CardTitle className="font-semibold text-foreground">
-                  Naive System
-                </CardTitle>
-                <Badge variant={naiveFailed ? "error" : "success"}>
-                  Status: {naiveFailed ? "FAILED" : "PASSED"}
-                </Badge>
-              </div>
-              <dl className="mt-5 space-y-4">
-                <div>
-                  <dt className="text-sm text-muted-foreground">Sold</dt>
-                  <dd className="mt-1 font-mono text-2xl font-semibold tracking-tight tabular-nums text-foreground">
-                    {result.naive.sold.toLocaleString()} /{" "}
-                    {inventory.toLocaleString()}
-                  </dd>
+          {result && !isRunning && (
+            <details className="text-xs text-muted-foreground">
+              <summary className="cursor-pointer select-none hover:text-foreground">
+                Run details
+              </summary>
+              <dl className="mt-2 space-y-1 pl-1">
+                <div className="flex gap-2">
+                  <dt>Naive duration:</dt>
+                  <dd>{result.naive.durationMs.toLocaleString()} ms</dd>
                 </div>
-                <div className="rounded-lg border border-destructive/30 bg-destructive-muted px-4 py-3">
-                  <dt className="text-sm font-medium text-destructive">
-                    Oversold
-                  </dt>
-                  <dd className="mt-1 font-mono text-3xl font-bold tracking-tight tabular-nums text-destructive">
-                    {result.naive.oversoldUnits.toLocaleString()}
-                  </dd>
-                  <p className="mt-1 text-xs text-destructive/80">
-                    {naiveFailed
-                      ? "Inventory cap exceeded"
-                      : "No oversell on this run (try full burst on dev)"}
-                  </p>
+                <div className="flex gap-2">
+                  <dt>DropLock duration:</dt>
+                  <dd>{result.droplock.durationMs.toLocaleString()} ms</dd>
+                </div>
+                <div className="flex gap-2">
+                  <dt>Conflict retries resolved:</dt>
+                  <dd>{result.droplock.conflictRetries.toLocaleString()}</dd>
                 </div>
               </dl>
-            </Card>
-
-            <Card className="border-success/30 ring-1 ring-success/10">
-              <div className="flex items-center justify-between gap-2">
-                <CardTitle className="font-semibold text-foreground">
-                  DropLock on Aurora DSQL
-                </CardTitle>
-                <Badge variant={droplockPassed ? "success" : "error"}>
-                  Status: {droplockPassed ? "PASSED" : "FAILED"}
-                </Badge>
-              </div>
-              <dl className="mt-5 space-y-4">
-                <div>
-                  <dt className="text-sm text-muted-foreground">Sold</dt>
-                  <dd className="mt-1 font-mono text-2xl font-semibold tracking-tight tabular-nums text-foreground">
-                    {result.droplock.sold.toLocaleString()} /{" "}
-                    {inventory.toLocaleString()}
-                  </dd>
-                </div>
-                <div className="rounded-lg border border-success/30 bg-success-muted px-4 py-3">
-                  <dt className="text-sm font-medium text-success">
-                    Oversold
-                  </dt>
-                  <dd className="mt-1 font-mono text-3xl font-bold tracking-tight tabular-nums text-success">
-                    0
-                  </dd>
-                  <p className="mt-1 text-xs text-success/80">
-                    Inventory cap respected
-                  </p>
-                </div>
-              </dl>
-            </Card>
-          </div>
-
-          <details className="text-xs text-muted-foreground">
-            <summary className="cursor-pointer select-none hover:text-foreground">
-              Run details
-            </summary>
-            <dl className="mt-2 space-y-1 pl-1">
-              <div className="flex gap-2">
-                <dt>Naive duration:</dt>
-                <dd>{result.naive.durationMs.toLocaleString()} ms</dd>
-              </div>
-              <div className="flex gap-2">
-                <dt>DropLock duration:</dt>
-                <dd>{result.droplock.durationMs.toLocaleString()} ms</dd>
-              </div>
-              <div className="flex gap-2">
-                <dt>Conflict retries resolved:</dt>
-                <dd>{result.droplock.conflictRetries.toLocaleString()}</dd>
-              </div>
-            </dl>
-          </details>
+            </details>
+          )}
         </div>
       )}
     </section>

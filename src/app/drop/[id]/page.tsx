@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Header } from "@/components/header";
-import { PurchaseButton } from "@/components/purchase-button";
-import { SimulateBuyersButton } from "@/components/simulate-buyers-button";
+import { DropLiveSection } from "@/components/drop-live-section";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardTitle, CardValue } from "@/components/ui/card";
-import { getDrop, remainingInventory } from "@/lib/store";
+import { getDropStats } from "@/lib/reservation-engine";
+import { dropRepository } from "@/lib/repositories";
 
 export default async function DropPage({
   params,
@@ -14,20 +13,19 @@ export default async function DropPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const drop = getDrop(id);
+  const drop = await dropRepository.findById(id);
 
   if (!drop) notFound();
 
-  const remaining = remainingInventory(drop.metrics);
+  const stats = await getDropStats(id);
+  if (!stats) notFound();
 
   return (
     <>
       <Header />
       <main className="mx-auto max-w-6xl flex-1 px-6 py-12">
         <div className="flex flex-wrap items-center gap-3">
-          <Badge variant={drop.status === "live" ? "live" : "neutral"}>
-            {drop.status.toUpperCase()}
-          </Badge>
+          <Badge variant="live">LIVE</Badge>
           <span className="font-mono text-xs text-zinc-400">{drop.id}</span>
         </div>
 
@@ -36,43 +34,11 @@ export default async function DropPage({
         </h1>
         <p className="mt-2 max-w-2xl text-zinc-600">{drop.description}</p>
 
-        <div className="mt-8 grid gap-6 sm:grid-cols-3">
-          <Card>
-            <CardTitle>Price</CardTitle>
-            <CardValue>${drop.price.toFixed(2)}</CardValue>
-          </Card>
-          <Card>
-            <CardTitle>Remaining</CardTitle>
-            <CardValue>{remaining}</CardValue>
-            <p className="mt-1 text-xs text-zinc-500">
-              of {drop.metrics.configuredInventory} global units
-            </p>
-          </Card>
-          <Card>
-            <CardTitle>Successful Purchases</CardTitle>
-            <CardValue>{drop.metrics.successfulPurchases}</CardValue>
-          </Card>
-        </div>
-
-        <Card className="mt-8">
-          <h2 className="font-semibold text-zinc-900">Purchase</h2>
-          <p className="mt-1 text-sm text-zinc-600">
-            Attempt a single purchase against the global inventory lock.
-          </p>
-          <div className="mt-4">
-            <PurchaseButton dropId={drop.id} />
-          </div>
-        </Card>
-
-        <Card className="mt-6">
-          <h2 className="font-semibold text-zinc-900">Flash-Sale Simulation</h2>
-          <p className="mt-1 text-sm text-zinc-600">
-            Simulate a flash-sale burst of concurrent purchase attempts.
-          </p>
-          <div className="mt-4">
-            <SimulateBuyersButton dropId={drop.id} />
-          </div>
-        </Card>
+        <DropLiveSection
+          dropId={drop.id}
+          price={drop.price}
+          initialStats={stats}
+        />
 
         <div className="mt-8 flex flex-wrap gap-3">
           <Button href={`/drop/${drop.id}/dashboard`}>

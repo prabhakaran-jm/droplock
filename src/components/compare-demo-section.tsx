@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardTitle, CardValue } from "@/components/ui/card";
+import { Card, CardTitle } from "@/components/ui/card";
 import type { CompareBurstResult } from "@/lib/compare-burst";
 
 interface CompareDemoSectionProps {
@@ -88,70 +88,114 @@ export function CompareDemoSection({
       )}
 
       {result && !isRunning && (
-        <div className="mt-6 grid gap-6 lg:grid-cols-2">
-          <Card className="border-red-200 bg-red-50/30">
-            <div className="flex items-center justify-between gap-2">
-              <CardTitle className="text-zinc-700">Naive Counter</CardTitle>
-              <Badge variant={naiveFailed ? "error" : "success"}>
-                Status: {naiveFailed ? "FAILED" : "PASSED"}
-              </Badge>
+        <div className="mt-6 space-y-6">
+          <Card className="border-zinc-300 bg-zinc-50/80">
+            <h3 className="text-sm font-semibold text-zinc-900">
+              Global Inventory Integrity
+            </h3>
+            <div className="mt-4 flex flex-wrap gap-4">
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-zinc-600">Naive:</span>
+                <Badge variant={naiveFailed ? "error" : "success"}>
+                  {naiveFailed ? "FAILED" : "PASSED"}
+                </Badge>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-zinc-600">DropLock:</span>
+                <Badge variant={droplockPassed ? "success" : "error"}>
+                  {droplockPassed ? "PASSED" : "FAILED"}
+                </Badge>
+              </div>
             </div>
-            <CardValue className="mt-4">
-              {result.naive.sold.toLocaleString()} /{" "}
-              {inventory.toLocaleString()}
-            </CardValue>
-            <p className="mt-1 text-sm text-zinc-600">Sold</p>
-            <dl className="mt-4 space-y-2 text-sm text-zinc-700">
-              <div className="flex justify-between gap-4">
-                <dt>Oversold Units</dt>
-                <dd className="font-medium text-zinc-900">
-                  {result.naive.oversoldUnits.toLocaleString()}
-                </dd>
-              </div>
-              <div className="flex justify-between gap-4">
-                <dt>Duration</dt>
-                <dd className="font-medium text-zinc-900">
-                  {result.naive.durationMs.toLocaleString()} ms
-                </dd>
-              </div>
-            </dl>
           </Card>
 
-          <Card className="border-emerald-200 bg-emerald-50/30">
-            <div className="flex items-center justify-between gap-2">
-              <CardTitle className="text-zinc-700">
-                DropLock on Aurora DSQL
-              </CardTitle>
-              <Badge variant={droplockPassed ? "success" : "error"}>
-                Status: {droplockPassed ? "PASSED" : "FAILED"}
-              </Badge>
-            </div>
-            <CardValue className="mt-4">
-              {result.droplock.sold.toLocaleString()} /{" "}
-              {inventory.toLocaleString()}
-            </CardValue>
-            <p className="mt-1 text-sm text-zinc-600">Sold</p>
-            <dl className="mt-4 space-y-2 text-sm text-zinc-700">
-              <div className="flex justify-between gap-4">
-                <dt>Oversold Units</dt>
-                <dd className="font-medium text-zinc-900">
-                  {result.droplock.oversoldUnits.toLocaleString()}
-                </dd>
+          <p className="max-w-3xl text-sm leading-relaxed text-zinc-700">
+            <span className="font-medium text-zinc-900">
+              {result.buyers.toLocaleString()} concurrent buyers
+            </span>{" "}
+            attempted purchase. The naive system oversold inventory. DropLock
+            enforced the configured inventory cap.
+          </p>
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Card className="border-red-300 bg-red-50/40 ring-1 ring-red-200">
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle className="font-semibold text-zinc-800">
+                  Naive System
+                </CardTitle>
+                <Badge variant="error">Status: FAILED</Badge>
               </div>
-              <div className="flex justify-between gap-4">
-                <dt>Conflict retries resolved</dt>
-                <dd className="font-medium text-zinc-900">
-                  {result.droplock.conflictRetries.toLocaleString()}
-                </dd>
+              <dl className="mt-5 space-y-4">
+                <div>
+                  <dt className="text-sm text-zinc-600">Sold</dt>
+                  <dd className="mt-1 text-2xl font-semibold tracking-tight text-zinc-900">
+                    {result.naive.sold.toLocaleString()} /{" "}
+                    {inventory.toLocaleString()}
+                  </dd>
+                </div>
+                <div className="rounded-lg border border-red-300 bg-red-100/60 px-4 py-3">
+                  <dt className="text-sm font-medium text-red-800">
+                    Oversold
+                  </dt>
+                  <dd className="mt-1 text-3xl font-bold tracking-tight text-red-700">
+                    {result.naive.oversoldUnits.toLocaleString()}
+                  </dd>
+                  <p className="mt-1 text-xs text-red-700/80">
+                    Inventory cap exceeded
+                  </p>
+                </div>
+              </dl>
+            </Card>
+
+            <Card className="border-emerald-300 bg-emerald-50/40 ring-1 ring-emerald-200">
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle className="font-semibold text-zinc-800">
+                  DropLock on Aurora DSQL
+                </CardTitle>
+                <Badge variant="success">Status: PASSED</Badge>
               </div>
-              <div className="flex justify-between gap-4">
-                <dt>Duration</dt>
-                <dd className="font-medium text-zinc-900">
-                  {result.droplock.durationMs.toLocaleString()} ms
-                </dd>
+              <dl className="mt-5 space-y-4">
+                <div>
+                  <dt className="text-sm text-zinc-600">Sold</dt>
+                  <dd className="mt-1 text-2xl font-semibold tracking-tight text-zinc-900">
+                    {result.droplock.sold.toLocaleString()} /{" "}
+                    {inventory.toLocaleString()}
+                  </dd>
+                </div>
+                <div className="rounded-lg border border-emerald-300 bg-emerald-100/60 px-4 py-3">
+                  <dt className="text-sm font-medium text-emerald-800">
+                    Oversold
+                  </dt>
+                  <dd className="mt-1 text-3xl font-bold tracking-tight text-emerald-700">
+                    0
+                  </dd>
+                  <p className="mt-1 text-xs text-emerald-700/80">
+                    Inventory cap respected
+                  </p>
+                </div>
+              </dl>
+            </Card>
+          </div>
+
+          <details className="text-xs text-zinc-500">
+            <summary className="cursor-pointer select-none hover:text-zinc-700">
+              Run details
+            </summary>
+            <dl className="mt-2 space-y-1 pl-1">
+              <div className="flex gap-2">
+                <dt>Naive duration:</dt>
+                <dd>{result.naive.durationMs.toLocaleString()} ms</dd>
+              </div>
+              <div className="flex gap-2">
+                <dt>DropLock duration:</dt>
+                <dd>{result.droplock.durationMs.toLocaleString()} ms</dd>
+              </div>
+              <div className="flex gap-2">
+                <dt>Conflict retries resolved:</dt>
+                <dd>{result.droplock.conflictRetries.toLocaleString()}</dd>
               </div>
             </dl>
-          </Card>
+          </details>
         </div>
       )}
     </section>

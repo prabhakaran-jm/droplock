@@ -132,12 +132,20 @@ export function CompareDemoSection({
           </p>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <Card className="border-destructive/30 ring-1 ring-destructive/10">
+            <Card
+              className={
+                naiveFailed
+                  ? "border-destructive/30 ring-1 ring-destructive/10"
+                  : "border-border ring-1 ring-border/50"
+              }
+            >
               <div className="flex items-center justify-between gap-2">
                 <CardTitle className="font-semibold text-foreground">
                   Naive System
                 </CardTitle>
-                <Badge variant="error">Status: FAILED</Badge>
+                <Badge variant={naiveFailed ? "error" : "success"}>
+                  Status: {naiveFailed ? "FAILED" : "PASSED"}
+                </Badge>
               </div>
               <dl className="mt-5 space-y-4">
                 <div>
@@ -155,7 +163,9 @@ export function CompareDemoSection({
                     {result.naive.oversoldUnits.toLocaleString()}
                   </dd>
                   <p className="mt-1 text-xs text-destructive/80">
-                    Inventory cap exceeded
+                    {naiveFailed
+                      ? "Inventory cap exceeded"
+                      : "No oversell on this run (try full burst on dev)"}
                   </p>
                 </div>
               </dl>
@@ -166,7 +176,9 @@ export function CompareDemoSection({
                 <CardTitle className="font-semibold text-foreground">
                   DropLock on Aurora DSQL
                 </CardTitle>
-                <Badge variant="success">Status: PASSED</Badge>
+                <Badge variant={droplockPassed ? "success" : "error"}>
+                  Status: {droplockPassed ? "PASSED" : "FAILED"}
+                </Badge>
               </div>
               <dl className="mt-5 space-y-4">
                 <div>

@@ -1,4 +1,5 @@
-import { query } from "../db";
+import { BUCKET_COUNT, computeBucketCapacities } from "../buckets";
+import { query, withTransaction } from "../db";
 import type { CreateDropInput, DropRecord } from "../db/types";
 
 interface DropRow {
@@ -53,6 +54,34 @@ export class DropRepository {
     );
 
     return result.rows.map(mapDrop);
+  }
+
+  async createWithBuckets(
+    input: CreateDropInput,
+    bucketCount = BUCKET_COUNT,
+  ): Promise<DropRecord> {
+    const capacities = computeBucketCapacities(input.totalInventory, bucketCount);
+
+    return withTransaction(async (client) => {
+      const dropResult = await client.query<DropRow>(
+        `INSERT INTO drops (name, description, price, total_inventory)
+         VALUES ($1, $2, $3, $4)
+         RETURNING id, name, description, price, total_inventory, created_at`,
+        [input.name, input.description, input.price, input.totalInventory],
+      );
+
+      const drop = mapDrop(dropResult.rows[0]);
+
+      for (let index = 0; index < capacities.length; index++) {
+        await client.query(
+          `INSERT INTO reservation_buckets (drop_id, bucket_number, capacity, reserved_count)
+           VALUES ($1, $2, $3, 0)`,
+          [drop.id, index + 1, capacities[index]],
+        );
+      }
+
+      return drop;
+    });
   }
 }
 

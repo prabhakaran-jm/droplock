@@ -2,12 +2,22 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { SimulationRecapPanel } from "@/components/ui/simulation-recap-panel";
+import type { DropStats } from "@/lib/reservation-engine";
 
 const BURST_OPTIONS = [
   { count: 25, label: "Simulate 25 buyers" },
   { count: 500, label: "Simulate 500 buyers" },
   { count: 5000, label: "Simulate 5,000 buyers" },
 ] as const;
+
+interface SimulationRecap {
+  buyers: number;
+  succeeded: number;
+  failed: number;
+  oversoldUnits: number;
+  conflictRetries: number;
+}
 
 interface SimulateBuyersButtonProps {
   dropId: string;
@@ -18,13 +28,13 @@ export function SimulateBuyersButton({
   dropId,
   onComplete,
 }: SimulateBuyersButtonProps) {
-  const [summary, setSummary] = useState<string | null>(null);
+  const [recap, setRecap] = useState<SimulationRecap | null>(null);
   const [isRunning, setIsRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSimulate(count: number) {
     setIsRunning(true);
-    setSummary(null);
+    setRecap(null);
     setError(null);
 
     try {
@@ -38,6 +48,7 @@ export function SimulateBuyersButton({
         buyers?: number;
         succeeded?: number;
         failed?: number;
+        stats?: DropStats;
         error?: string;
       } = {};
 
@@ -47,14 +58,18 @@ export function SimulateBuyersButton({
         // Response may have no JSON body.
       }
 
-      if (!response.ok) {
+      if (!response.ok || !data.stats) {
         setError(data.error ?? "Simulation failed. Please try again.");
         return;
       }
 
-      setSummary(
-        `Simulated ${(data.buyers ?? count).toLocaleString()} buyers — ${(data.succeeded ?? 0).toLocaleString()} succeeded, ${(data.failed ?? 0).toLocaleString()} rejected`,
-      );
+      setRecap({
+        buyers: data.buyers ?? count,
+        succeeded: data.succeeded ?? 0,
+        failed: data.failed ?? 0,
+        oversoldUnits: data.stats.oversoldUnits,
+        conflictRetries: data.stats.conflictRetries,
+      });
       await onComplete?.();
     } catch {
       setError("Unable to run simulation. Please try again.");
@@ -80,8 +95,14 @@ export function SimulateBuyersButton({
       {isRunning && (
         <p className="text-sm text-zinc-600">Running flash-sale burst...</p>
       )}
-      {summary && !isRunning && (
-        <p className="text-sm text-zinc-600">{summary}</p>
+      {recap && !isRunning && (
+        <SimulationRecapPanel
+          buyers={recap.buyers}
+          succeeded={recap.succeeded}
+          failed={recap.failed}
+          oversoldUnits={recap.oversoldUnits}
+          conflictRetries={recap.conflictRetries}
+        />
       )}
       {error && !isRunning && (
         <p className="text-sm text-red-600">{error}</p>

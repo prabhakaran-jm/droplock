@@ -12,7 +12,12 @@ export default function HomePage() {
       <main className="flex-1">
         <section className="mx-auto max-w-6xl px-6 py-20">
           <div className="max-w-3xl">
-            <Badge variant="live">Built on Aurora DSQL</Badge>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="live">Built on Aurora DSQL</Badge>
+              <Badge variant="neutral">
+                Transactionally consistent under distributed load
+              </Badge>
+            </div>
             <h1 className="mt-6 text-5xl font-semibold tracking-tight text-zinc-900">
               Global drops.
               <br />
@@ -50,7 +55,7 @@ export default function HomePage() {
                 {
                   step: "02",
                   title: "Run the drop",
-                  body: "Buyers hit your drop page. Reservation buckets absorb flash-sale concurrency.",
+                  body: "Buyers hit your drop page. Inventory shards absorb flash-sale concurrency.",
                 },
                 {
                   step: "03",

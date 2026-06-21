@@ -12,7 +12,7 @@ export default function CreatePage() {
           </h1>
           <p className="mt-2 text-zinc-600">
             Configure a limited global drop. Inventory is enforced by Aurora DSQL
-            reservation buckets — no overselling, no regional drift.
+            inventory shards — no overselling, no regional drift.
           </p>
         </div>
         <div className="mt-8">

@@ -4,7 +4,7 @@ const steps = [
   "Buyer Request",
   "Regional API Route",
   "Aurora DSQL Transaction",
-  "Reservation Bucket",
+  "Inventory Shard",
   "Order Commit",
   "Invariant Audit",
 ];
@@ -15,7 +15,7 @@ export function ArchitecturePanel() {
       <h2 className="font-semibold text-zinc-900">Architecture</h2>
       <p className="mt-2 text-sm leading-relaxed text-zinc-600">
         DropLock avoids a single hot inventory row by spreading each drop
-        across reservation buckets. Aurora DSQL remains the strongly consistent
+        across inventory shards. Aurora DSQL remains the strongly consistent
         source of truth for committed orders.
       </p>
 

@@ -21,7 +21,7 @@ function BucketCell({ bucket }: { bucket: ReservationBucket }) {
     <div className="rounded-lg border border-zinc-200 bg-zinc-50/50 p-4">
       <div className="flex items-start justify-between gap-2">
         <span className="font-mono text-xs font-medium text-zinc-500">
-          Bucket {String(bucket.number).padStart(2, "0")}
+          Shard {String(bucket.number).padStart(2, "0")}
         </span>
         <span
           className={`rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide ${statusStyles[bucket.status]}`}
@@ -59,11 +59,11 @@ export function BucketGrid({ buckets }: { buckets: ReservationBucket[] }) {
     <Card>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <CardTitle>Reservation Bucket Grid</CardTitle>
+          <CardTitle>Inventory Shard Grid</CardTitle>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-600">
-            Inventory is sharded across {buckets.length} buckets so concurrent
-            buyers never contend on a single hot row. Each bucket holds an
-            independent reservation pool.
+            Inventory is split across {buckets.length} inventory shards so
+            concurrent buyers never fight over a single hot row. Each shard
+            holds its own slice of the global cap.
           </p>
         </div>
         <div className="text-right">

@@ -67,7 +67,7 @@ export function DropLiveSection({
       <Card className="mt-8">
         <h2 className="font-semibold text-zinc-900">Purchase</h2>
         <p className="mt-1 text-sm text-zinc-600">
-          Attempt a single purchase against the global inventory lock.
+          Try one purchase against the global inventory cap.
         </p>
         <div className="mt-4">
           <PurchaseButton

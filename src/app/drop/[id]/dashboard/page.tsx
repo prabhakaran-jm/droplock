@@ -7,7 +7,9 @@ import { Badge } from "@/components/ui/badge";
 import { BucketGrid } from "@/components/ui/bucket-grid";
 import { Button } from "@/components/ui/button";
 import { InvariantProofPanel } from "@/components/ui/invariant-proof-panel";
+import { KeyInsightCard } from "@/components/ui/key-insight-card";
 import { MetricTile } from "@/components/ui/metric-tile";
+import { SystemExplanationPanel } from "@/components/ui/system-explanation-panel";
 import {
   getDropBuckets,
   getDropStats,
@@ -56,7 +58,13 @@ export default async function DashboardPage({
       <main className="mx-auto max-w-6xl flex-1 px-6 py-12">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-medium uppercase tracking-wider text-zinc-500">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="live">Aurora DSQL</Badge>
+              <Badge variant="neutral">
+                Transactionally consistent under distributed load
+              </Badge>
+            </div>
+            <p className="mt-4 text-sm font-medium uppercase tracking-wider text-zinc-500">
               Integrity Audit Console
             </p>
             <h1 className="mt-1 text-3xl font-semibold tracking-tight text-zinc-900">
@@ -67,6 +75,14 @@ export default async function DashboardPage({
           <Badge variant={invariantPassed ? "success" : "error"}>
             Global Inventory Invariant: {invariantPassed ? "PASSED" : "FAILED"}
           </Badge>
+        </div>
+
+        <section className="mt-8">
+          <KeyInsightCard />
+        </section>
+
+        <div className="mt-8">
+          <SystemExplanationPanel />
         </div>
 
         <section className="mt-8">
@@ -105,17 +121,17 @@ export default async function DashboardPage({
             <MetricTile
               label="Conflict Retries"
               value={contention.conflictRetries.toLocaleString()}
-              hint="Optimistic lock retries during burst"
+              hint="Handled by the conflict retry mechanism during bursts"
             />
             <MetricTile
               label="Reservation Conflicts Resolved"
               value={contention.reservationConflictsResolved.toLocaleString()}
-              hint="Conflicts reconciled without oversell"
+              hint="Conflicts reconciled without overselling"
             />
             <MetricTile
               label="Rejected At Capacity"
               value={contention.rejectedAtCapacity.toLocaleString()}
-              hint="Requests denied when buckets full"
+              hint="Requests denied when inventory shards are full"
             />
           </div>
         </section>

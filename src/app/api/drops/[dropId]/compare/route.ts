@@ -5,6 +5,8 @@ import {
 } from "@/lib/compare-burst";
 import { DropNotFoundError } from "@/lib/reservation-engine";
 
+export const maxDuration = 300;
+
 const MAX_BUYERS = 5000;
 
 function parseBuyers(body: unknown): number | null {

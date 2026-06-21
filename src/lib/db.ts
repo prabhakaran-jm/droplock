@@ -2,6 +2,7 @@ import { AuroraDSQLPool } from "@aws/aurora-dsql-node-postgres-connector";
 import { attachDatabasePool } from "@vercel/functions";
 import type { PoolClient, QueryResult, QueryResultRow } from "pg";
 import { resolveAwsCredentialsProvider, prefetchAwsCredentials } from "./aws-credentials";
+import { resolveBurstConcurrency } from "./burst-batch";
 import {
   INDEX_STATEMENTS,
   MIGRATION_STATEMENTS,
@@ -55,7 +56,7 @@ export function getDbConfig(): DbConfig {
   return readDbConfig();
 }
 
-const QUERY_RETRY_MAX = 5;
+const QUERY_RETRY_MAX = 8;
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -82,7 +83,7 @@ async function connectWithRetry(): Promise<PoolClient> {
       if (!isTransientDbError(error) || attempt === QUERY_RETRY_MAX - 1) {
         throw error;
       }
-      await sleep(50 * 2 ** attempt);
+      await sleep(100 * 2 ** attempt + Math.floor(Math.random() * 50));
     }
   }
 
@@ -101,11 +102,14 @@ export async function warmDbPool(): Promise<void> {
       if (!isTransientDbError(error) || attempt === QUERY_RETRY_MAX - 1) {
         throw error;
       }
-      await sleep(50 * 2 ** attempt);
+      await sleep(100 * 2 ** attempt + Math.floor(Math.random() * 50));
     }
   }
 
-  const warmCount = Math.min(Number(process.env.AURORA_DSQL_POOL_MAX ?? 30), 15);
+  const warmCount = Math.min(
+    Number(process.env.AURORA_DSQL_POOL_MAX ?? resolveBurstConcurrency()),
+    resolveBurstConcurrency(),
+  );
   for (let i = 0; i < warmCount; i++) {
     const client = await connectWithRetry();
     client.release();
@@ -127,7 +131,9 @@ export function getPool(): AuroraDSQLPool {
       ...(config.region ? { region: config.region } : {}),
       ...(config.port ? { port: config.port } : {}),
       ...(customCredentialsProvider ? { customCredentialsProvider } : {}),
-      max: Number(process.env.AURORA_DSQL_POOL_MAX ?? 30),
+      max: Number(
+        process.env.AURORA_DSQL_POOL_MAX ?? resolveBurstConcurrency(),
+      ),
       idleTimeoutMillis: 60_000,
     });
 
@@ -152,7 +158,7 @@ export async function query<T extends QueryResultRow = QueryResultRow>(
       if (!isTransientDbError(error) || attempt === QUERY_RETRY_MAX - 1) {
         throw error;
       }
-      await sleep(50 * 2 ** attempt);
+      await sleep(100 * 2 ** attempt + Math.floor(Math.random() * 50));
     }
   }
 

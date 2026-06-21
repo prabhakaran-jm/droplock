@@ -1,5 +1,6 @@
 import type { PoolClient } from "pg";
 import { MAX_OCC_RETRIES } from "./constants";
+import { resolveBurstConcurrency, runSettledInBatches } from "./burst-batch";
 import { query, withTransaction } from "./db";
 import { deriveBucketStatus } from "./buckets";
 import { bucketRepository, dropRepository } from "./repositories";
@@ -439,10 +440,8 @@ export async function simulateBurst(
   const buyerIdPrefix = options?.buyerIdPrefix ?? "sim-buyer";
   const start = Date.now();
 
-  const results = await Promise.allSettled(
-    Array.from({ length: buyers }, (_, index) =>
-      attemptReservation(dropId, { buyerId: `${buyerIdPrefix}-${index}` }),
-    ),
+  const results = await runSettledInBatches(buyers, resolveBurstConcurrency(), (index) =>
+    attemptReservation(dropId, { buyerId: `${buyerIdPrefix}-${index}` }),
   );
 
   let succeeded = 0;

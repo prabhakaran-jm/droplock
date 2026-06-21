@@ -10,6 +10,7 @@
  * naive_simulation_* and naive_orders — never orders or reservation_buckets.
  */
 
+import { resolveBurstConcurrency, runSettledInBatches } from "./burst-batch";
 import { query, withTransaction } from "./db";
 
 export interface NaiveSimulationResult {
@@ -131,10 +132,8 @@ export async function runNaiveSimulation(
 
   const runId = runResult.rows[0].id;
 
-  await Promise.allSettled(
-    Array.from({ length: buyers }, (_, buyerIndex) =>
-      naivePurchaseAttemptWithDbRetry(runId, configuredInventory, buyerIndex),
-    ),
+  await runSettledInBatches(buyers, resolveBurstConcurrency(), (buyerIndex) =>
+    naivePurchaseAttemptWithDbRetry(runId, configuredInventory, buyerIndex),
   );
 
   const soldResult = await query<{ count: number }>(

@@ -12,7 +12,7 @@
 - **Vercel live URL:** `https://droplock-one.vercel.app`
 - **Vercel Team ID:** `team_t826XE30fABStPKp6KKDjPor` 
 - **GitHub repo (public):** `https://github.com/prabhakaran-jm/droplock`
-- **Demo video (YouTube, < 3 min, public):** `https://youtu.be/xohvRogu42Y`
+- **Demo video (YouTube, < 3 min, public):** `https://youtu.be/Bu0fhHjV7yk`
 
 ## Required artifacts
 
